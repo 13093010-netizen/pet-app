@@ -233,7 +233,7 @@ export const EXPENSE_CATS = [
 // 「牠這樣正常嗎？」的症狀選項
 export function askGroups(species) {
   const dog = species === 'dog';
-  const painSigns = dog ? [] : ['母雞蹲', '叫聲異常'];
+  const painSigns = dog ? [] : ['母雞蹲而且不太動', '叫聲異常'];
   return [
     { label: '吃喝', items: ['不吃', '吃很少', '吐了', '喝很多水'] },
     { label: '上廁所', items: ['拉肚子', '蹲很久尿不出來', '尿很多', '沒有便便'] },
