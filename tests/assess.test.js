@@ -36,7 +36,7 @@ test('指定的題目文字與選項', () => {
 });
 
 test('擔心程度是獨立的 1–5 題，不在計分題庫', () => {
-  assert.equal(WORRY_QUESTION.q, '現在想到養牠，你有多擔心？');
+  assert.equal(WORRY_QUESTION.q, '你現在對養牠有多擔心？');
   assert.deepEqual([WORRY_QUESTION.min, WORRY_QUESTION.max], [1, 5]);
   assert.ok(!READINESS_QUESTIONS.some((q) => q.key === WORRY_QUESTION.key));
   assert.equal(scoreAssessment({ ...best(), worry: 4 }).percent, 100);
@@ -48,6 +48,13 @@ test('租屋還沒問房東排第一', () => {
   assert.equal(fixes[0].key, 'housing');
   assert.equal(fixes[0].risk, true);
   assert.match(fixes[0].text, /房東/);
+});
+
+test('有人會過敏：用過敏專用的補救文字', () => {
+  const { fixes } = scoreAssessment({ ...best(), family: indexOf('family', '有人會過敏') });
+  assert.equal(fixes[0].key, 'family');
+  assert.match(fixes[0].text, /過敏/);
+  assert.doesNotMatch(fixes[0].text, /還沒確認/);
 });
 
 test('風險排前面，其餘依題目順序', () => {

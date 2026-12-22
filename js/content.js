@@ -135,7 +135,7 @@ export const READINESS_QUESTIONS = [
   {
     key: 'family',
     q: '同住的人都同意，也沒有人對貓狗過敏嗎？',
-    opts: [['還沒確認', 0, 'risk'], ['有人會過敏', 0, 'risk'], ['大部分同意', 8], ['都同意也沒過敏', 15]],
+    opts: [['還沒確認', 0, 'risk'], ['有人會過敏', 0, 'risk', '家裡有人會過敏，先和醫師討論過敏程度，再決定怎麼安排生活空間。'], ['大部分同意', 8], ['都同意也沒過敏', 15]],
     gap: '同住者的意見或過敏狀況還沒確認，這是常見的棄養原因之一。',
   },
   {
@@ -160,7 +160,7 @@ export const READINESS_QUESTIONS = [
 ];
 
 // 擔心程度：不計分，存成第 0 天的數值
-export const WORRY_QUESTION = { key: 'worry', q: '現在想到養牠，你有多擔心？', min: 1, max: 5 };
+export const WORRY_QUESTION = { key: 'worry', q: '你現在對養牠有多擔心？', min: 1, max: 5 };
 
 // 看診費用試算（新台幣，2026 年參考行情）
 // 低標：實際動物醫院公開價目；高標：台北市獸醫師公會單項收費上限或財經網站估計
