@@ -1,6 +1,267 @@
-// 求助（之後的工作填內容）
-import { shell, topbar } from '../ui.js';
+// advice-screen
+// 求助：#/help 首頁、#/help/ask/<分類> 追問、#/help/cost 就醫費用、#/help/result 結果卡
+import { shell, topbar, disclaimer, pointsBadge, toast, go } from '../ui.js';
+import { COST_GROUPS, COST_SOURCES, COST_ASOF } from '../content.js';
+import { followupsFor, ruleCheck } from '../logic/followup.js';
+import { buildCard, LIGHTS } from '../logic/result.js';
+import { EMERGENCY, emergencyResult } from '../logic/emergency.js';
+import { COST_NOTE } from '../logic/safety.js';
+import { aiTriage } from '../logic/ai-client.js';
+import { ageMonths } from '../rules.js';
+import { S } from '../state.js';
+import { esc, todayISO, addDays, daysBetween, toISO, fmtDate } from '../util.js';
+import { errText } from '../errors.js';
+import * as result from './result.js';
 
-export async function view() {
-  return shell(topbar('求助'), 'help');
+const CATEGORIES = ['吃飯', '生病', '行為', '其他'];
+const AI_BUDGET_MS = 8000;
+
+const flow = { description: '' };
+
+const speech = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+
+const art = (body) => `<svg class="tile__art" aria-hidden="true" viewBox="0 0 92 56">${body}</svg>`;
+const ART = {
+  吃飯: art('<g style="fill:var(--brown)"><circle cx="28" cy="24" r="9"/><circle cx="40" cy="17" r="11"/><circle cx="54" cy="19" r="10"/><circle cx="65" cy="25" r="8"/><rect x="24" y="22" width="44" height="10"/></g><path d="M16 30h60l12 24H4z" style="fill:var(--cream)"/><path d="M15 28h62v6H15zM2 52h88v4H2z" style="fill:var(--pink-400)"/>'),
+  生病: art('<g transform="rotate(-35 46 28)" style="fill:var(--cream);stroke:var(--pink-400);stroke-width:2"><path d="M46 0v10" fill="none"/><rect x="39" y="10" width="14" height="32" rx="2"/><path d="M34 42h24M46 42v11M38 53h16M39 20h6M39 27h6M39 34h6" fill="none"/></g>'),
+  行為: art(''),
+  就醫費用: art('<path d="M37 0h18v19h19v18H55v19H37V37H18V19h19z" style="fill:var(--cream)"/>'),
+};
+const MIC = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>';
+const BOOK = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
+
+function home() {
+  const typing = `<form class="help__type" id="type"${speech() ? ' hidden' : ''}>
+      <textarea name="text" rows="3" maxlength="500" aria-label="描述狀況" placeholder="用幾句話描述牠的狀況"></textarea>
+      <button type="submit" class="btn btn--primary">送出</button>
+    </form>`;
+  const voice = speech()
+    ? `<button type="button" class="mic" id="mic" aria-label="點一下說話" aria-pressed="false">${MIC}</button>
+      <p class="help__cap" id="mic-cap" aria-live="polite">點一下說話，或選常見問題</p>
+      <button type="button" class="help__link" id="use-typing">用打字的</button>`
+    : '';
+  const tile = (name) => `<a class="tile" href="${name === '就醫費用' ? '#/help/cost' : `#/help/ask/${name}`}"><b>${name}</b>${ART[name]}</a>`;
+  return `<div class="help">
+    <h1 class="sr-only">求助</h1>
+    <div class="help__top">${pointsBadge()}</div>
+    <h2 class="help__title">有什麼想問的？</h2>
+    ${voice}${typing}
+    <button type="button" class="help__sos" id="sos" aria-expanded="false" aria-controls="sos-list">緊急狀況</button>
+    <div class="help__sos-list" id="sos-list" hidden>${EMERGENCY.map((e) =>
+      `<button type="button" class="chip" data-sos="${e.key}">${e.label}</button>`).join('')}</div>
+    <h2 class="help__title">常見問題</h2>
+    <div class="help__tiles">${['吃飯', '生病', '行為', '就醫費用'].map(tile).join('')}</div>
+    <button type="button" class="help__history" id="history" aria-expanded="false" aria-controls="history-list">之前的建議 ${BOOK}</button>
+    <div id="history-list" hidden></div>
+    <a class="help__link" href="#/struggle">我有點撐不下去了</a>
+  </div>`;
+}
+
+function ask(category) {
+  const questions = followupsFor(category, S.pet).map((f) => `<fieldset class="ask__q">
+      <legend>${f.q}</legend>
+      ${f.opts.map(([value, label]) => `<label class="quiz__opt"><input type="radio" name="${f.key}" value="${value}"><span>${label}</span></label>`).join('')}
+    </fieldset>`).join('');
+  return `${topbar(category === '其他' ? '再多告訴我一點' : category, '#/help')}
+    <form class="ask" id="ask" novalidate>
+      ${questions}
+      <label class="field">想補充的狀況（可不填）<textarea name="description" rows="3" maxlength="500">${esc(flow.description)}</textarea></label>
+      <button type="submit" class="btn btn--primary">看建議</button>
+    </form>`;
+}
+
+const money = (n) => n.toLocaleString('en-US');
+
+function cost() {
+  const groups = COST_GROUPS.map((g) => `<section class="card"><h2 class="card-title">${g.group}</h2>
+    <ul class="cost">${g.items.map((i) => `<li><span>${i.name}${i.unit ? `（每${i.unit}）` : ''}${i.note ? `<small>${i.note}</small>` : ''}</span><b>${money(i.min)}–${money(i.max)}</b></li>`).join('')}</ul>
+  </section>`).join('');
+  return `${topbar('就醫費用', '#/help')}
+    <p><b>${COST_NOTE}</b></p>
+    <p class="hint">新台幣參考區間，整理時間 ${COST_ASOF}。</p>
+    ${groups}
+    <section class="card"><h2 class="card-title">資料來源</h2>
+      <ul class="cost__sources">${COST_SOURCES.map((s) => `<li><a href="${s.url}" target="_blank" rel="noopener">${s.name}</a></li>`).join('')}</ul>
+    </section>
+    ${disclaimer()}`;
+}
+
+const current = () => (flow.result && flow.result.petId === S.pet?.id ? flow.result : null);
+
+export async function view(arg) {
+  const [page, category] = String(arg ?? '').split('/');
+  if (page === 'ask' && CATEGORIES.includes(category)) return shell(ask(category), 'help');
+  if (page === 'cost') return shell(cost(), 'help');
+  if (page === 'result') return shell(current() ? result.cardHtml(current(), S.pet) : '', 'help');
+  return shell(home(), 'help');
+}
+
+// 超過時限或失敗就當沒有紀錄，不擋住求助
+function recentLogs(today, ms) {
+  if (!S.pet) return Promise.resolve([]);
+  const load = import('../db.js')
+    .then((db) => db.listLogs(S.pet.id, addDays(today, -7)))
+    .catch((err) => { console.error(err); return []; });
+  return Promise.race([load, new Promise((done) => setTimeout(() => done([]), ms))]);
+}
+
+async function assess(category, answers, description) {
+  const started = Date.now();
+  const today = todayISO();
+  const pet = S.pet;
+  const logs = await recentLogs(today, 3000);
+  const rule = ruleCheck({ category, answers, description, pet, logs, today });
+  const labelled = followupsFor(category, pet).map((f) => ({ q: f.q, a: f.opts.find(([v]) => v === answers[f.key])?.[1] }));
+  const ai = await aiTriage({
+    category,
+    description,
+    answers: labelled,
+    ruleLevel: rule.ruleLevel,
+    logs: logs.slice(0, 7).map(({ log_date, food_g, water_ml, urine_count, stool, energy, note }) =>
+      ({ log_date, food_g, water_ml, urine_count, stool, energy, note: note?.slice(0, 100) })),
+    pet: pet ? { species: pet.species, ageMonths: ageMonths(pet.birthday, today), weight_kg: pet.weight_kg } : null,
+    daysHome: pet?.adopted_on ? Math.max(1, daysBetween(pet.adopted_on, today) + 1) : null,
+  }, { token: S.session?.access_token, timeoutMs: Math.max(1000, AI_BUDGET_MS - (Date.now() - started)) });
+  return {
+    petId: pet?.id,
+    card: buildCard({ ...rule, ai }),
+    category,
+    description,
+    answers: labelled,
+    symptoms: rule.symptoms,
+    duration: rule.duration,
+    logs,
+  };
+}
+
+function bindAsk(root, category) {
+  const form = root.querySelector('#ask');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const answers = {};
+    for (const f of followupsFor(category, S.pet)) {
+      const picked = form.querySelector(`input[name="${f.key}"]:checked`);
+      if (!picked) return toast('每一題都選一個答案');
+      answers[f.key] = picked.value;
+    }
+    const description = form.elements.description.value.trim();
+    const from = location.hash;
+    root.querySelector('main').innerHTML = '<div class="center-fill"><div class="ask__wait" role="status"><div class="spinner"></div><p>正在整理建議…</p></div></div>';
+    window.scrollTo(0, 0);
+    const done = await assess(category, answers, description);
+    if (location.hash !== from) return; // 等待時已經換到別的畫面
+    flow.result = done;
+    flow.description = '';
+    go('#/help/result');
+  });
+}
+
+async function showHistory(box) {
+  if (!S.pet) {
+    box.innerHTML = '<p class="hint">建立寵物檔案後，這裡會列出之前的建議。</p>';
+    return;
+  }
+  box.innerHTML = '<p class="hint">讀取中…</p>';
+  try {
+    const db = await import('../db.js');
+    const rows = await db.listChecks(S.pet.id, 5);
+    const levels = Object.keys(LIGHTS);
+    box.innerHTML = rows.length
+      ? `<ul class="help__past">${rows.map((r) => {
+        const light = LIGHTS[levels[r.level]];
+        return `<li><b class="light light--${levels[r.level]}">${light.word}</b><span>${fmtDate(toISO(new Date(r.created_at)))}　${esc(r.symptoms.join('、'))}</span></li>`;
+      }).join('')}</ul>`
+      : '<p class="hint">還沒有之前的建議。</p>';
+  } catch (err) {
+    console.error(err);
+    box.innerHTML = `<p class="form-error">${esc(errText(err))}</p>`;
+  }
+}
+
+function describe(text) {
+  flow.description = text.slice(0, 500);
+  go('#/help/ask/其他');
+}
+
+function bindMic(root) {
+  const mic = root.querySelector('#mic');
+  const cap = root.querySelector('#mic-cap');
+  const typing = root.querySelector('#type');
+  const showTyping = () => { typing.hidden = false; typing.elements.text.focus(); };
+  root.querySelector('#use-typing').addEventListener('click', showTyping);
+  let listening;
+  mic.addEventListener('click', () => {
+    if (listening) return listening.stop();
+    const Recognition = speech();
+    const rec = new Recognition();
+    rec.lang = 'zh-TW';
+    rec.interimResults = false;
+    const reset = () => {
+      listening = undefined;
+      mic.setAttribute('aria-pressed', 'false');
+    };
+    rec.onresult = (e) => {
+      const text = Array.from(e.results, (r) => r[0].transcript).join('').trim();
+      // 換了畫面之後才辨識完，就不再跳走
+      if (text && mic.isConnected) describe(text);
+    };
+    rec.onerror = () => {
+      reset();
+      cap.textContent = '聽不清楚或無法使用麥克風，可以改用打字';
+      showTyping();
+    };
+    rec.onend = () => {
+      reset();
+      if (cap.textContent === '正在聽…') cap.textContent = '點一下說話，或選常見問題';
+    };
+    try {
+      rec.start();
+    } catch (err) {
+      console.error(err);
+      return showTyping();
+    }
+    listening = rec;
+    mic.setAttribute('aria-pressed', 'true');
+    cap.textContent = '正在聽…';
+  });
+}
+
+function bindHome(root) {
+  flow.description = '';
+  const toggle = (button, box) => {
+    box.hidden = !box.hidden;
+    button.setAttribute('aria-expanded', String(!box.hidden));
+    return !box.hidden;
+  };
+  const sos = root.querySelector('#sos');
+  sos.addEventListener('click', () => toggle(sos, root.querySelector('#sos-list')));
+  // 緊急狀況：不讀資料、不問 AI、不連網
+  root.querySelectorAll('[data-sos]').forEach((button) => button.addEventListener('click', () => {
+    const { key, label } = EMERGENCY.find((e) => e.key === button.dataset.sos);
+    flow.result = {
+      petId: S.pet?.id, card: emergencyResult(key), category: '緊急狀況', description: label,
+      answers: [], symptoms: [], duration: 'today', logs: [],
+    };
+    go('#/help/result');
+  }));
+  const history = root.querySelector('#history');
+  history.addEventListener('click', () => {
+    const box = root.querySelector('#history-list');
+    if (toggle(history, box)) showHistory(box);
+  });
+  root.querySelector('#type').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = e.target.elements.text.value.trim();
+    if (!text) return toast('先寫一點牠的狀況');
+    describe(text);
+  });
+  if (root.querySelector('#mic')) bindMic(root);
+}
+
+export function bind(root, arg) {
+  const [page, category] = String(arg ?? '').split('/');
+  if (page === 'ask' && CATEGORIES.includes(category)) return bindAsk(root, category);
+  if (page === 'cost') return;
+  if (page === 'result') return current() ? result.bindCard(root, current()) : location.replace('#/help');
+  bindHome(root);
 }

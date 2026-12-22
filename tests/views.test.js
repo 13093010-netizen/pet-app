@@ -110,3 +110,60 @@ test('service worker 預先快取所有模組與樣式', () => {
     .filter((f) => /\.(js|css)$/.test(f)).map((f) => `./${d}/${f}`));
   assert.deepEqual(files.filter((f) => !sw.includes(`'${f}'`)), []);
 });
+
+test('求助首頁：照設計稿，加緊急狀況和撐不下去', async () => {
+  const help = await load('help');
+  const typed = await help.view();
+  for (const t of ['有什麼想問的？', '常見問題', '>吃飯<', '>生病<', '>行為<', '>就醫費用<', '之前的建議', '緊急狀況', '我有點撐不下去了',
+    '抽搐', '呼吸困難', '誤食', '貓咪不尿尿', '持續嘔吐']) assert.ok(typed.includes(t), t);
+  assert.doesNotMatch(typed, /id="mic"/);
+  assert.match(typed, /<textarea/);
+  globalThis.webkitSpeechRecognition = class {};
+  const voice = await help.view();
+  delete globalThis.webkitSpeechRecognition;
+  assert.match(voice, /id="mic"/);
+  assert.match(voice, /點一下說話，或選常見問題/);
+});
+
+test('就醫費用與追問畫面', async () => {
+  const help = await load('help');
+  const { DISCLAIMER, COST_ASOF, COST_SOURCES } = await import('../js/content.js');
+  const cost = await help.view('cost');
+  for (const t of [DISCLAIMER, COST_ASOF, '實際費用依醫院而定', COST_SOURCES[0].name, '500–3,000']) assert.ok(cost.includes(t), t);
+  const ask = await help.view('ask/吃飯');
+  assert.equal([...ask.matchAll(/<fieldset/g)].length, 3);
+  assert.match(ask, /quiz__opt/);
+});
+
+test('結果卡：三種燈號的出口與提示文字', async () => {
+  const result = await load('result');
+  const { buildCard, HOSPITAL_URL } = await import('../js/logic/result.js');
+  const { emergencyResult } = await import('../js/logic/emergency.js');
+  const { DISCLAIMER } = await import('../js/content.js');
+  const card = (ruleLevel) => result.cardHtml({ card: buildCard({ ruleLevel, ai: null, reasons: ['<x>'], todo: [], seeVetIf: [] }) }, null);
+  const [green, yellow, red] = ['green', 'yellow', 'red'].map(card);
+  for (const html of [green, yellow, red]) {
+    for (const t of [DISCLAIMER, '現在可以做的事', '出現以下情況請就醫', '加入今天的紀錄', '跟 AI 繼續聊', '本次僅依規則判斷', '&lt;x&gt;', HOSPITAL_URL]) assert.ok(html.includes(t), t);
+  }
+  assert.match(green, /綠燈・<\/span>目前的狀況可以先觀察/);
+  assert.match(yellow, /黃燈・<\/span>今天聯絡醫院/);
+  assert.match(yellow, /打給醫院/);
+  assert.match(yellow, /跟醫生說的重點/);
+  assert.match(red, /紅燈・<\/span>立刻就醫/);
+  assert.match(red, /target="_blank"[^>]*>24 小時醫院</);
+  assert.match(result.cardHtml({ card: emergencyResult('seizure') }, null), /紅燈・<\/span>立刻就醫/);
+  assert.match(result.cardHtml({ card: buildCard({ ruleLevel: 'yellow', ai: null, reasons: [], todo: [], seeVetIf: [] }) }, { hospital_phone: '02-1234' }), /href="tel:02-1234"/);
+});
+
+test('撐不下去：六種困擾，最後一步是負責任送養', async () => {
+  const struggle = await load('struggle');
+  const { STRUGGLES, REHOME_STEPS, DISCLAIMER } = await import('../js/content.js');
+  assert.deepEqual(STRUGGLES.map((s) => s.label), ['行為', '花費', '沒時間', '房東或住處', '過敏', '家人反對']);
+  const list = await struggle.view();
+  for (const s of STRUGGLES) {
+    assert.ok(list.includes(`>${s.label}<`));
+    const html = await struggle.view(s.key);
+    for (const t of [...s.resources, ...REHOME_STEPS, DISCLAIMER]) assert.ok(html.includes(t), `${s.key} ${t}`);
+    assert.ok(html.lastIndexOf(s.resources.at(-1)) < html.indexOf(REHOME_STEPS[0]));
+  }
+});

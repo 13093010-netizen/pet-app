@@ -74,6 +74,10 @@ export async function saveEmergencyContact({ name, phone }) {
   return check(await sb.from('emergency_contacts').upsert({ name, phone }, { onConflict: 'user_id' }).select().single());
 }
 
+export async function getEmergencyContact() {
+  return check(await sb.from('emergency_contacts').select('*').maybeSingle());
+}
+
 // ---------- 每日紀錄 ----------
 export async function listLogs(petId, fromDate) {
   let q = sb.from('daily_logs').select('*').eq('pet_id', petId).order('log_date', { ascending: false });
@@ -155,6 +159,9 @@ export async function deleteExpense(id) {
 // ---------- 「牠這樣正常嗎？」紀錄 ----------
 export async function saveCheck(row) {
   return check(await sb.from('checks').insert(row).select().single());
+}
+export async function listChecks(petId, limit = 5) {
+  return check(await sb.from('checks').select('*').eq('pet_id', petId).order('created_at', { ascending: false }).limit(limit));
 }
 export async function getCheck(id) {
   return check(await sb.from('checks').select('*').eq('id', id).maybeSingle());

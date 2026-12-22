@@ -25,6 +25,11 @@
   --brand-google-red: #EA4335;
   --danger: #B3372B;     /* 錯誤訊息 */
 
+  /* 求助的燈號。綠、紅配白字，黃配深色字 */
+  --level-green: #2E7D4F;
+  --level-yellow: #F7C948;
+  --level-red: #B3261E;
+
   /* 由上面混出來的顏色 */
   --muted: color-mix(in srgb, var(--ink) 65%, transparent);
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
