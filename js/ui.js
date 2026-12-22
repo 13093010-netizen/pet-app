@@ -32,6 +32,20 @@ export function pointsBadge(points = S.points) {
   return `<span class="points" aria-label="目前點數 ${esc(points)}">${ICONS.star}<b>${esc(points)}</b></span>`;
 }
 
+// 寵物頭像：有照片用照片（疊在橘貓上面，載不到時看得到貓），沒有就是橘貓
+const CAT_HEAD = `<svg aria-hidden="true" viewBox="0 0 54 54">
+  <path style="fill:var(--orange)" d="M3 54L5 33Q8 33 9 36L10 54ZM12 54L14 30L18 22Q19 20 21 23L24 28H36L39 23Q41 20 42 22L45 30L47 54Z"/>
+  <path style="fill:var(--brown)" d="M16 28L19 24L22 28ZM38 28L41 24L44 28ZM27 41H33L30 45Z"/>
+  <path d="M30 45V48M26 48Q28 51 30 48Q32 51 34 48" fill="none" style="stroke:var(--brown)" stroke-width="1.2" stroke-linecap="round"/>
+  <g style="fill:var(--white)"><circle cx="23" cy="37" r="5"/><circle cx="37" cy="37" r="5"/></g>
+  <g style="fill:var(--ink)"><circle cx="23" cy="37" r="3"/><circle cx="37" cy="37" r="3"/></g>
+</svg>`;
+
+export function petAvatar(pet, size = 54) {
+  const img = pet?.photo_url ? `<img src="${esc(pet.photo_url)}" alt="">` : '';
+  return `<span class="avatar" style="width:${Number(size)}px;height:${Number(size)}px">${CAT_HEAD}${img}</span>`;
+}
+
 export function render(html) {
   document.getElementById('app').innerHTML = html;
   window.scrollTo(0, 0);

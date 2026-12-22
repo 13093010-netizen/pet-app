@@ -3,6 +3,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { addDays } from './util.js';
 import { authStorage } from './logic/auth-storage.js';
+import { pointsSum } from './logic/journey.js';
 
 export const configured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
@@ -136,6 +137,21 @@ export async function saveReadiness(answers, score) {
 }
 export async function lastReadiness() {
   return check(await sb.from('readiness').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle());
+}
+
+// ---------- 每日任務、點數 ----------
+// 點數只能透過資料庫函式增減。回傳這次加了幾點（10 或 0）
+export async function markTaskDone(petId, day, idx) {
+  return check(await sb.rpc('award_task_points', { p_pet: petId, p_day: day, p_idx: idx }));
+}
+export async function listTasksDone(petId) {
+  return check(await sb.from('daily_tasks_done').select('day, idx').eq('pet_id', petId));
+}
+export async function pointsBalance() {
+  return pointsSum(check(await sb.from('points_ledger').select('delta')));
+}
+export async function listMoods() {
+  return check(await sb.from('mood_checkins').select('*').order('week_start'));
 }
 
 // ---------- 花費記帳 ----------

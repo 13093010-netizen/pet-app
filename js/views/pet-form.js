@@ -1,7 +1,8 @@
 // 建立檔案：#/pet/new。一個帳號只有一隻寵物
 import { shell, go, toast, toastAfterNav } from '../ui.js';
 import { COMMITMENTS } from '../content.js';
-import { validatePet, birthdayFromAge, createProfile, fitWithin } from '../logic/pet.js';
+import { validatePet, birthdayFromAge, createProfile } from '../logic/pet.js';
+import { downscale } from '../logic/photo.js';
 import { errText } from '../errors.js';
 import { S, setPets } from '../state.js';
 import { todayISO } from '../util.js';
@@ -38,19 +39,6 @@ const form = () => `<form class="petform" id="pet-form" novalidate>
     <button class="btn btn--primary" type="submit">迎接他</button>
   </div>
 </form>`;
-
-// 上傳前縮成最多 512px 的 JPEG
-async function downscale(file) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const [width, height] = fitWithin(bitmap.width, bitmap.height, 512);
-  const canvas = Object.assign(document.createElement('canvas'), { width, height });
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'white'; // 透明背景轉 JPEG 會變黑
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('toBlob'))), 'image/jpeg', 0.85));
-}
 
 const allowed = (arg) => arg === 'new' && !S.pets.length;
 

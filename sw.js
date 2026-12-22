@@ -1,6 +1,6 @@
 // Service worker：讓 App 可以加到主畫面，網路不穩時也能打開畫面
 // 修改 App 檔案後，把版本號 +1，手機才會拿到新版
-const VERSION = 'v14';
+const VERSION = 'v15';
 const SHELL = [
   './',
   './index.html',
@@ -19,8 +19,10 @@ const SHELL = [
   './js/logic/chat.js',
   './js/logic/emergency.js',
   './js/logic/followup.js',
+  './js/logic/journey.js',
   './js/logic/levels.js',
   './js/logic/pet.js',
+  './js/logic/photo.js',
   './js/logic/result.js',
   './js/logic/route.js',
   './js/logic/safety.js',
@@ -31,9 +33,11 @@ const SHELL = [
   './js/views/assess.js',
   './js/views/auth.js',
   './js/views/chat.js',
+  './js/views/graduation.js',
   './js/views/help.js',
   './js/views/home.js',
   './js/views/pet-form.js',
+  './js/views/record.js',
   './js/views/result.js',
   './js/views/review.js',
   './js/views/settings.js',

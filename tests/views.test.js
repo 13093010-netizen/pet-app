@@ -187,3 +187,38 @@ test('緊急狀況不呼叫 AI；一般狀況才呼叫', async () => {
   assert.notEqual(mild.card.source, 'emergency');
   assert.equal(calls, 1);
 });
+
+test('頭像：有照片用照片，沒有就畫橘貓', async () => {
+  const { petAvatar } = await import('../js/ui.js');
+  const drawn = petAvatar({ name: '小橘' }, 54);
+  assert.match(drawn, /<svg/);
+  assert.doesNotMatch(drawn, /<img/);
+  assert.match(petAvatar({ photo_url: 'https://x/a.jpg?v=1&b="' }, 54), /<img src="https:\/\/x\/a\.jpg\?v=1&amp;b=&quot;"/);
+  assert.match(petAvatar(null), /<svg/);
+});
+
+test('主頁：標題、點數、轉盤、三個快捷鍵、任務與提醒；畢業後是日常模式', async () => {
+  const home = await load('home');
+  const pet = { id: 'p1', name: '<小橘>', species: 'cat' };
+  const data = { pet, journey: { day: 6, graduated: false, label: 'DAY 6/30' }, points: 30, done: [0], reminders: [{ title: '餵早餐', remind_time: '08:00:00' }] };
+  const html = home.homeHtml(data);
+  for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '第 1 週・適應新家', 'href="#/record/urine"', 'href="#/record/food"', 'href="#/record/water"',
+    '>小便<', '>食量<', '>飲水<', '今天的任務', '量體重並記錄', '查好附近的動物醫院', '+10', '今天的提醒', '餵早餐', '08:00']) assert.ok(html.includes(t), t);
+  assert.ok(!html.includes('+20'));
+  assert.equal([...html.matchAll(/data-task="\d"/g)].length, 3);
+  assert.match(html, /data-task="0" aria-pressed="true"/);
+  const daily = home.homeHtml({ ...data, journey: { day: 40, graduated: true, label: '日常模式' }, reminders: [] });
+  assert.match(daily, /日常模式/);
+  assert.doesNotMatch(daily, /DAY 40|data-task=|今天的任務/);
+});
+
+test('畢業回顧：紀錄摘要、擔心程度、證書', async () => {
+  const graduation = await load('graduation');
+  const pet = { id: 'p1', name: '小橘', species: 'cat', adopted_on: '2026-11-01' };
+  const base = { pet, graduated: true, summary: { tasks: 12, logs: 5, checks: 1 } };
+  const ask = graduation.graduationHtml({ ...base, worry: { first: 4, latest: null, hasFinal: false } });
+  for (const t of ['新手畢業證書', '小橘', '2026/11/30', '12', '你現在對養牠有多擔心？', '開始日常模式']) assert.ok(ask.includes(t), t);
+  const done = graduation.graduationHtml({ ...base, worry: { first: 4, latest: 2, hasFinal: true } });
+  assert.match(done, /到家時 4 分，現在 2 分/);
+  assert.doesNotMatch(done, /data-worry/);
+});
