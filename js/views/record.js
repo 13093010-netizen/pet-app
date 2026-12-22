@@ -68,7 +68,8 @@ export function bind(root, arg) {
 
   const fill = () => {
     if (input.value !== filled) return; // 自己打的不蓋掉
-    const n = levelAmount(key, level, usual);
+    // 小便不幫忙填：估出來的次數不能當成有看到
+    const n = key === 'urine' ? null : levelAmount(key, level, usual);
     filled = n === null ? '' : String(n / FIELDS[key].units[unit.value]);
     input.value = filled;
   };

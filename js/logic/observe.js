@@ -48,11 +48,12 @@ function twoDays(logs, key, today) {
 // 貓尿不出來很快會變危險，一次就要提醒
 function catUrine(logs, today) {
   const log = logs.find((l) => l.log_date === today);
-  // 有記到次數就看次數；只點了「少」也當成沒尿，寧可多提醒
-  if (log && (has(log.urine_count) ? Number(log.urine_count) === 0 : log.urine === 0)) {
+  // 只有明確記了 0 次才算沒尿；「少」是尿得少，不是沒有
+  if (has(log?.urine_count) && Number(log.urine_count) === 0) {
     return { field: 'urine_count', level: 'red', emergency: 'cat_no_urine', text: '貓咪今天沒有尿尿，請立刻就醫' };
   }
-  const dropped = columns(logs, 'urine', today).some(({ column, isLevel, last, value }) => {
+  const onlyLow = log?.urine === 0 && !has(log.urine_count);
+  const dropped = onlyLow || columns(logs, 'urine', today).some(({ column, isLevel, last, value }) => {
     if (!has(value(last))) return false;
     const usual = baseline(logs, column, last);
     if (usual === null) return false;

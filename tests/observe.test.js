@@ -114,7 +114,6 @@ test('貓今天沒尿：紅色提醒排第一，喝水變多照樣列出', () =>
   assert.equal(out[1].field, 'water_ml');
   assert.equal(out.length, 2);
   assert.equal(observations(series('urine_count', [0]), TODAY, 'cat')[0].level, 'red');
-  assert.equal(observations(series('urine', [0]), TODAY, 'cat')[0].level, 'red');
 });
 
 test('有記到次數大於 0，就不說「沒有尿尿」', () => {
@@ -139,4 +138,17 @@ test('真的比過兩天才能說沒有變化', () => {
   // 只有一天明顯不一樣
   assert.deepEqual(steadyFields(series('food_g', [50, 50, 50, 50, 0]), TODAY), []);
   assert.deepEqual(steadyFields([], TODAY), []);
+});
+
+test('只點「少」是量少，不是沒尿：貓黃色提醒，狗不提', () => {
+  const yellow = { field: 'urine_count', level: 'yellow', text: '尿量明顯變少，今天聯絡醫院' };
+  const log = [{ log_date: TODAY, ...buildPatch('urine', 'low', null) }];
+  assert.deepEqual(observations(log, TODAY, 'cat'), [yellow]);
+  assert.deepEqual(observations(log, TODAY, 'dog'), []);
+  assert.deepEqual(observations(series('urine', [1, 1, 1, 0]), TODAY, 'cat'), [yellow]);
+});
+
+test('詳細數量填 0 才是沒尿，就算同時點了「少」', () => {
+  const log = [{ log_date: TODAY, ...buildPatch('urine', 'low', parseAmount('urine', '0', '次')) }];
+  assert.equal(observations(log, TODAY, 'cat')[0].level, 'red');
 });
