@@ -88,20 +88,33 @@ test('風險排前面，其餘依題目順序', () => {
 });
 
 test('全部最佳答案：100% 且沒有補救項目', () => {
-  assert.deepEqual(scoreAssessment(best()), { percent: 100, fixes: [] });
+  assert.deepEqual(scoreAssessment(best()), { percent: 100, fixes: [], skipped: 0 });
 });
 
 test('species 不影響分數', () => {
   for (const species of [0, 1, 2]) assert.equal(scoreAssessment({ ...best(), species }).percent, 100);
 });
 
-test('跳過的題目不計分；全部跳過是 0%', () => {
+test('跳過的題目不計分', () => {
   const { time, ...rest } = best();
-  assert.deepEqual(scoreAssessment(rest), { percent: 100, fixes: [] });
+  assert.equal(scoreAssessment(rest).percent, 100);
   const max = (key) => Math.max(...byKey(key).opts.map((o) => o[1]));
   const { percent } = scoreAssessment({ budget: 0, backup: 0 });
   assert.equal(percent, Math.round((max('backup') / (max('backup') + max('budget'))) * 100));
-  assert.deepEqual(scoreAssessment({}), { percent: 0, fixes: [] });
+});
+
+test('每個跳過的題目都是一個補救項目，排在風險項目後面', () => {
+  const { time, allergy, ...rest } = best();
+  const { fixes, skipped } = scoreAssessment({ ...rest, budget: 0, change: indexOf('change', '確定會') });
+  assert.equal(skipped, 2);
+  assert.deepEqual(fixes.map((f) => f.key), ['change', 'time', 'allergy', 'budget']);
+  assert.equal(fixes[1].text, `回答略過的題目：${byKey('time').q}`);
+  assert.equal(fixes[1].risk, false);
+});
+
+test('全部跳過：0%、8 個略過', () => {
+  const { percent, fixes, skipped } = scoreAssessment({});
+  assert.deepEqual([percent, fixes.length, skipped], [0, 8, 8]);
 });
 
 test('永遠不回傳 blocked', () => {

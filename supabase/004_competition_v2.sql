@@ -318,4 +318,36 @@ grant execute on function public.donate_points(int) to authenticated;
 grant execute on function public.mood_stats() to authenticated;
 grant execute on function public.claim_ai_use(text) to authenticated;
 
+-- =========================================================
+-- 寵物照片
+-- bucket 是公開讀取（照片網址存在 pets.photo_url）；
+-- 透過 API 只能列出、上傳、修改、刪除自己帳號的資料夾
+-- =========================================================
+alter table public.pets add column if not exists photo_url text;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('pet-photos', 'pet-photos', true, 1048576, array['image/jpeg'])
+  on conflict (id) do nothing;
+
+drop policy if exists "read own pet photos" on storage.objects;
+create policy "read own pet photos" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "add own pet photos" on storage.objects;
+create policy "add own pet photos" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "change own pet photos" on storage.objects;
+create policy "change own pet photos" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "delete own pet photos" on storage.objects;
+create policy "delete own pet photos" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
 notify pgrst, 'reload schema';

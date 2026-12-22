@@ -42,6 +42,16 @@ export function go(hash) {
   else location.hash = hash;
 }
 
+// 換畫面時舊的提示會被收掉，要跟到下一個畫面的提示先排隊
+let queued;
+export function toastAfterNav(msg, bad = false) {
+  queued = [msg, bad];
+}
+export function flushToast() {
+  if (queued) toast(...queued);
+  queued = undefined;
+}
+
 let toastTimer;
 export function toast(msg, bad = false) {
   let el = document.getElementById('toast');

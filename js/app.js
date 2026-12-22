@@ -3,9 +3,9 @@
 // 每個畫面是 js/views/ 裡的一個模組：view(arg) 回傳 HTML，bind(root, arg) 掛事件。
 // =========================================================
 import * as db from './db.js';
-import { parseRoute } from './logic/route.js';
+import { parseRoute, guard } from './logic/route.js';
 import { S, setPets, clearUser } from './state.js';
-import { shell, topbar, disclaimer, toast, render, go, pointsBadge } from './ui.js';
+import { shell, topbar, disclaimer, toast, render, go, pointsBadge, flushToast } from './ui.js';
 import { errText } from './errors.js';
 import { esc, todayISO } from './util.js';
 import { carryOver } from './logic/assess.js';
@@ -23,7 +23,6 @@ import * as petForm from './views/pet-form.js';
 export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
 const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm };
-const PUBLIC = new Set(['auth', 'assess']); // 不用登入就能看的畫面
 const SPLASH_MS = 1200;
 
 export async function loadPets(preferId) {
@@ -45,13 +44,13 @@ const landing = (carried) => (S.pets.length ? '#/home' : carried ? '#/pet/new' :
 
 let latest = 0; // 畫面載入比較慢時，只畫最後一次要求的那個
 
-async function route() {
+async function route(booting = false) {
   const ticket = ++latest;
   const { name, params } = parseRoute(location.hash);
   document.getElementById('toast')?.classList.remove('show');
 
-  if (!S.session && !PUBLIC.has(name)) return go('#/auth');
-  if (S.session && name === 'auth') return go('#/home');
+  const to = guard(name, { loggedIn: Boolean(S.session), booting });
+  if (to) return booting ? location.replace(to) : go(to);
 
   const screen = VIEWS[name] || home;
   const arg = params.join('/') || undefined;
@@ -60,6 +59,7 @@ async function route() {
     if (ticket !== latest) return;
     render(html);
     screen.bind?.(document.getElementById('app'), arg);
+    flushToast();
   } catch (err) {
     console.error(err);
     if (ticket !== latest) return;
@@ -104,8 +104,8 @@ async function boot() {
   }
   await shown;
   db.onAuthChange(onSession);
-  window.addEventListener('hashchange', route);
-  route();
+  window.addEventListener('hashchange', () => route());
+  route(true);
 }
 
 boot();

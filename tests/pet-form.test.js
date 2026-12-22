@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePet, birthdayFromAge } from '../js/logic/pet.js';
+import { validatePet, birthdayFromAge, createProfile, fitWithin } from '../js/logic/pet.js';
 import { ageText } from '../js/util.js';
 
 const ok = { name: '小橘', species: 'cat', adopted_on: '2026-12-23', commitments: [true], age: '', weight: '', contact_name: '', contact_phone: '' };
@@ -38,4 +38,81 @@ test('年齡換成生日，換回來是同樣的歲數', () => {
   assert.equal(birthdayFromAge('', '2026-12-23'), null);
   for (const n of [1, 3, 4, 10]) assert.equal(ageText(birthdayFromAge(String(n), '2026-12-23'), '2026-12-23'), `${n} 歲`);
   assert.equal(ageText(birthdayFromAge('0.5', '2026-12-23'), '2026-12-23'), '6 個月');
+});
+
+const fakeDb = (fail = []) => {
+  const calls = [];
+  const fn = (name, result) => async (...args) => {
+    calls.push([name, ...args]);
+    if (fail.includes(name)) throw new Error(name);
+    return result?.(...args);
+  };
+  return {
+    calls,
+    names: () => calls.map((c) => c[0]),
+    db: {
+      savePet: fn('savePet', (pet) => ({ id: 'p1', ...pet })),
+      deletePet: fn('deletePet'),
+      saveCommitment: fn('saveCommitment'),
+      saveEmergencyContact: fn('saveEmergencyContact'),
+      uploadPetPhoto: fn('uploadPetPhoto', () => 'https://x/p1.jpg'),
+    },
+  };
+};
+const profile = { pet: { name: '小橘' }, items: ['承諾'], contact: { name: '阿美', phone: '09' } };
+
+test('createProfile：依序存寵物、承諾、緊急照顧人', async () => {
+  const f = fakeDb();
+  const { pet, photoFailed } = await createProfile(f.db, profile);
+  assert.deepEqual(f.names(), ['savePet', 'saveCommitment', 'saveEmergencyContact']);
+  assert.equal(pet.id, 'p1');
+  assert.equal(photoFailed, false);
+});
+
+test('createProfile：承諾或照顧人存失敗就刪掉剛建的寵物', async () => {
+  for (const step of ['saveCommitment', 'saveEmergencyContact']) {
+    const f = fakeDb([step]);
+    await assert.rejects(createProfile(f.db, { ...profile, photo: async () => 'blob' }), new RegExp(step));
+    assert.deepEqual(f.calls.at(-1), ['deletePet', 'p1'], step);
+    assert.ok(!f.names().includes('uploadPetPhoto'), step);
+  }
+});
+
+test('createProfile：刪除也失敗時，丟出原本的錯誤', async () => {
+  const f = fakeDb(['saveCommitment', 'deletePet']);
+  await assert.rejects(createProfile(f.db, profile), /saveCommitment/);
+});
+
+test('createProfile：寵物本身存失敗，不刪任何東西', async () => {
+  const f = fakeDb(['savePet']);
+  await assert.rejects(createProfile(f.db, profile), /savePet/);
+  assert.deepEqual(f.names(), ['savePet']);
+});
+
+test('createProfile：照片上傳後把網址存到寵物上', async () => {
+  const f = fakeDb();
+  const { pet, photoFailed } = await createProfile(f.db, { ...profile, contact: null, photo: async () => 'blob' });
+  assert.deepEqual(f.names(), ['savePet', 'saveCommitment', 'uploadPetPhoto', 'savePet']);
+  assert.deepEqual(f.calls[2], ['uploadPetPhoto', 'p1', 'blob']);
+  assert.deepEqual(f.calls[3], ['savePet', { id: 'p1', photo_url: 'https://x/p1.jpg' }]);
+  assert.equal(photoFailed, false);
+  assert.equal(pet.name, '小橘');
+});
+
+test('createProfile：照片縮圖或上傳失敗，寵物照樣留著', async () => {
+  const bad = async () => { throw new Error('decode'); };
+  for (const [fail, photo] of [[['uploadPetPhoto'], async () => 'blob'], [[], bad]]) {
+    const f = fakeDb(fail);
+    const { pet, photoFailed } = await createProfile(f.db, { ...profile, photo });
+    assert.equal(photoFailed, true);
+    assert.equal(pet.id, 'p1');
+    assert.ok(!f.names().includes('deletePet'));
+  }
+});
+
+test('fitWithin：長邊最多 512，不放大', () => {
+  assert.deepEqual(fitWithin(4032, 3024, 512), [512, 384]);
+  assert.deepEqual(fitWithin(3024, 4032, 512), [384, 512]);
+  assert.deepEqual(fitWithin(300, 200, 512), [300, 200]);
+  assert.deepEqual(fitWithin(5000, 2, 512), [512, 1]);
 });

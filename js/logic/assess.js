@@ -15,25 +15,32 @@ export function questionsFor(arrived) {
     : q));
 }
 
-// answers 是 { 題目 key: 選項 index }。跳過（沒作答）的題目不計分，也不算進滿分。
+// answers 是 { 題目 key: 選項 index }。跳過（沒作答）的題目不計分，但每題都列進補救清單。
 // 高風險、或得分不到該題滿分六成的答案會進補救清單
 export function scoreAssessment(answers) {
   let sum = 0;
   let max = 0;
   const fixes = [];
+  const unanswered = [];
   for (const q of READINESS_QUESTIONS) {
     const best = Math.max(...q.opts.map((o) => o[1])); // species 全是 0，不影響分母
     const picked = q.opts[answers[q.key]];
-    if (!picked) continue;
+    if (!picked) {
+      unanswered.push({ key: q.key, text: `回答略過的題目：${q.q}`, risk: false });
+      continue;
+    }
     max += best;
     const [, points, flag, text] = picked;
     sum += points;
     const risk = flag === 'risk';
     if (risk || points < best * 0.6) fixes.push({ key: q.key, text: text ?? q.gap, risk });
   }
-  // sort 是穩定排序，同一組內維持題目順序
-  fixes.sort((a, b) => Number(b.risk) - Number(a.risk));
-  return { percent: max ? Math.round((sum / max) * 100) : 0, fixes };
+  // 順序：高風險、略過的題目、其他；同一組內維持題目順序
+  return {
+    percent: max ? Math.round((sum / max) * 100) : 0,
+    fixes: [...fixes.filter((f) => f.risk), ...unanswered, ...fixes.filter((f) => !f.risk)],
+    skipped: unanswered.length,
+  };
 }
 
 // Safari 私密模式等情況下 localStorage 可能丟錯：改存在記憶體，評估照樣做得完

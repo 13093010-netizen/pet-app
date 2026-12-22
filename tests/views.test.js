@@ -54,7 +54,9 @@ test('評估各步驟的畫面', async () => {
   assert.match(branch, /已經到家/);
   assert.match(branch, /還沒，正在準備/);
   assert.doesNotMatch(branch, /\/8/);
+  assert.match(branch, /href="#\/auth\/login"[^>]*>已經有帳號？登入</);
   const q1 = await assess.view('1');
+  assert.doesNotMatch(q1, /已經有帳號/);
   for (const t of ['>1/8<', '你想養的是？', '還沒決定', '>先跳過<', '>下一題<']) assert.ok(q1.includes(t), t);
   assert.match(q1, /value="1" checked/);
   assert.ok((await assess.view('8')).includes('>看評估建議<'));
@@ -67,20 +69,23 @@ test('評估各步驟的畫面', async () => {
 test('結果頁：百分比、補救清單、按鈕和提示文字', async () => {
   const assess = await load('assess');
   const { pendingAssessment } = await import('../js/logic/assess.js');
-  const { DISCLAIMER } = await import('../js/content.js');
-  pendingAssessment.save({ arrived: false, answers: { budget: 0, backup: 0 }, worry: 3, done: true });
+  const { DISCLAIMER, READINESS_QUESTIONS } = await import('../js/content.js');
+  const all = Object.fromEntries(READINESS_QUESTIONS.map((q) => [q.key, 0]));
+  pendingAssessment.save({ arrived: false, answers: { ...all, budget: 0 }, worry: 3, done: true });
   const html = await assess.view('result');
-  assert.match(html, /你已經準備好 33%/);
   assert.match(html, /再做這 1 件事就更安心/);
   assert.match(html, /規劃每月飼養預算/);
   assert.match(html, />建立我的終養計畫</);
   assert.ok(html.includes(DISCLAIMER));
-  pendingAssessment.save({ arrived: false, answers: { backup: 0 }, done: true });
+  assert.doesNotMatch(html, /略過/);
+  pendingAssessment.save({ arrived: false, answers: { ...all, budget: 2 }, done: true });
   assert.match(await assess.view('result'), /準備得很周全/);
-  pendingAssessment.save({ arrived: false, answers: {}, done: true });
-  const empty = await assess.view('result');
-  assert.doesNotMatch(empty, /準備得很周全/);
-  assert.match(empty, /href="#\/assess\/0"/);
+  pendingAssessment.save({ arrived: false, answers: { backup: 0 }, done: true });
+  const skipped = await assess.view('result');
+  assert.match(skipped, /你已經準備好 100%<\/h1>\s*<p[^>]*>（略過 7 題）<\/p>/);
+  assert.match(skipped, /再做這 7 件事就更安心/);
+  assert.match(skipped, /回答略過的題目：你想養的是？/);
+  assert.doesNotMatch(skipped, /準備得很周全/);
   pendingAssessment.clear();
 });
 

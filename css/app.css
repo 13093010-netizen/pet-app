@@ -88,6 +88,7 @@
 .quiz__opt input:checked { background: var(--pink-400); box-shadow: inset 0 0 0 4px var(--white); }
 .quiz__foot { margin-top: auto; padding-top: var(--space-5); display: flex; flex-direction: column; align-items: flex-start; gap: 17px; }
 .quiz__skip { min-height: 26px; margin-left: 16px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-lg); color: var(--muted); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.quiz__login { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); padding: var(--space-1) var(--space-3); white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- 評估建議 ---------- */
 .result { display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 63px) 40px 34px 42px; text-align: center; }
@@ -97,6 +98,7 @@
 .result__ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 36px; font-weight: 400; color: var(--white); }
 .result__ring--low b { color: var(--ink); }
 .result h1 { margin-top: 28px; }
+.result__skipped { margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--muted); }
 .result__fixes { width: 100%; margin-top: 80px; }
 .result__fixes ul { display: flex; flex-direction: column; gap: var(--space-4); margin: 24px 0 0; padding: 0; list-style: none; }
 .result__fixes li { display: grid; place-items: center; min-height: 60px; padding: var(--space-2) var(--space-3); border: 1px solid var(--pink-400); border-radius: var(--radius-md); background: var(--white); font-size: var(--fs-lg); }

@@ -52,6 +52,19 @@ export async function savePet(pet) {
   return check(await sb.from('pets').insert(pet).select().single());
 }
 
+export async function deletePet(id) {
+  return check(await sb.from('pets').delete().eq('id', id));
+}
+
+// 照片放在自己帳號的資料夾：pet-photos/<user id>/<pet id>.jpg
+export async function uploadPetPhoto(petId, blob) {
+  const { user } = await getSession();
+  const path = `${user.id}/${petId}.jpg`;
+  const bucket = sb.storage.from('pet-photos');
+  check(await bucket.upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
 // ---------- 飼主承諾、緊急照顧人 ----------
 export async function saveCommitment(petId, items) {
   const row = { pet_id: petId, items, checked_at: new Date().toISOString() };

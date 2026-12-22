@@ -1,7 +1,7 @@
 // 建立檔案：#/pet/new。一個帳號只有一隻寵物
-import { shell, go } from '../ui.js';
+import { shell, go, toast, toastAfterNav } from '../ui.js';
 import { COMMITMENTS } from '../content.js';
-import { validatePet, birthdayFromAge } from '../logic/pet.js';
+import { validatePet, birthdayFromAge, createProfile, fitWithin } from '../logic/pet.js';
 import { errText } from '../errors.js';
 import { S, setPets } from '../state.js';
 import { todayISO } from '../util.js';
@@ -39,6 +39,19 @@ const form = () => `<form class="petform" id="pet-form" novalidate>
   </div>
 </form>`;
 
+// 上傳前縮成最多 512px 的 JPEG
+async function downscale(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const [width, height] = fitWithin(bitmap.width, bitmap.height, 512);
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white'; // 透明背景轉 JPEG 會變黑
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('toBlob'))), 'image/jpeg', 0.85));
+}
+
 const allowed = (arg) => arg === 'new' && !S.pets.length;
 
 export async function view(arg) {
@@ -50,14 +63,13 @@ export function bind(root, arg) {
   if (!el) return location.replace('#/home');
 
   let species = '';
-  let petId; // 寵物存好、後面的步驟失敗時，重按只更新同一隻
   const buttons = el.querySelectorAll('[data-species]');
   buttons.forEach((b) => b.addEventListener('click', () => {
     species = b.dataset.species;
     buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === b)));
   }));
 
-  // 資料庫沒有照片的儲存空間：只在這個畫面預覽
+  // 先在畫面上預覽，按「迎接他」才上傳
   el.elements.photo.addEventListener('change', () => {
     const [file] = el.elements.photo.files;
     const img = el.querySelector('#preview');
@@ -79,31 +91,32 @@ export function bind(root, arg) {
     button.disabled = true;
     try {
       const db = await import('../db.js');
-      if (!petId) {
-        const pets = await db.listPets(); // 可能已經在別的裝置建過了
-        if (pets.length) {
-          setPets(pets);
-          return go('#/home');
-        }
+      const pets = await db.listPets(); // 可能已經在別的裝置建過了
+      if (pets.length) {
+        setPets(pets);
+        return go('#/home');
       }
-      const today = todayISO();
-      const pet = await db.savePet({
-        ...(petId ? { id: petId } : {}),
-        name: data.name.trim(),
-        species,
-        birthday: birthdayFromAge(data.age, today),
-        weight_kg: data.weight.trim() ? Math.round(Number(data.weight) * 10) / 10 : null,
-        adopted_on: data.adopted_on,
-      });
-      petId = pet.id;
-      await db.saveCommitment(pet.id, COMMITMENTS);
+      const [file] = el.elements.photo.files;
       const name = data.contact_name.trim();
-      if (name) await db.saveEmergencyContact({ name, phone: data.contact_phone.trim() });
+      const { pet, photoFailed } = await createProfile(db, {
+        pet: {
+          name: data.name.trim(),
+          species,
+          birthday: birthdayFromAge(data.age, todayISO()),
+          weight_kg: data.weight.trim() ? Math.round(Number(data.weight) * 10) / 10 : null,
+          adopted_on: data.adopted_on,
+        },
+        items: COMMITMENTS,
+        contact: name ? { name, phone: data.contact_phone.trim() } : null,
+        photo: file && (() => downscale(file)),
+      });
       setPets([pet], pet.id);
+      if (photoFailed) toastAfterNav('照片稍後再試', true);
       go('#/start');
     } catch (err) {
       console.error(err);
       message.textContent = errText(err);
+      toast('建立檔案沒有成功，請再試一次', true);
       button.disabled = false;
     }
   });

@@ -55,3 +55,21 @@ test('004: ai_usage 用戶端不能直接寫入', () => {
   assert.deepEqual(policies.map((m) => m[1].toLowerCase()), ['select']);
   assert.match(sql, /revoke\s+insert,\s*update,\s*delete\s+on\s+public\.ai_usage\s+from\s+anon,\s*authenticated/i);
 });
+
+test('004: pets 有 photo_url 欄位', () => {
+  assert.match(read(), /alter\s+table\s+public\.pets\s+add\s+column\s+if\s+not\s+exists\s+photo_url\s+text/i);
+});
+
+test('004: pet-photos bucket 可重複執行', () => {
+  assert.match(read(), /insert\s+into\s+storage\.buckets[\s\S]*?'pet-photos'[\s\S]*?on\s+conflict\s*\(id\)\s*do\s+nothing/i);
+});
+
+test('004: pet-photos 只能讀寫自己的資料夾', () => {
+  const policies = [...read().matchAll(/create\s+policy\s+"[^"]*"\s+on\s+storage\.objects\s+for\s+(\w+)\s+to\s+(\w+)([^;]*);/gi)];
+  assert.deepEqual(policies.map((m) => m[1].toLowerCase()).sort(), ['delete', 'insert', 'select', 'update']);
+  for (const [, op, role, body] of policies) {
+    assert.equal(role, 'authenticated', op);
+    assert.match(body, /bucket_id\s*=\s*'pet-photos'/, op);
+    assert.match(body, /\(storage\.foldername\(name\)\)\[1\]\s*=\s*\(select\s+auth\.uid\(\)\)::text/, op);
+  }
+});

@@ -28,3 +28,31 @@ export function validatePet({ name, species, adopted_on, commitments, age, weigh
 export function birthdayFromAge(age, today) {
   return text(age) === '' ? null : addDays(today, -Math.round(Number(text(age)) * 365.25));
 }
+
+// 寵物、承諾、緊急照顧人要嘛全部存好，要嘛不留下寵物。
+// 照片是選填：photo() 回傳縮好的圖，失敗不影響檔案
+export async function createProfile(db, { pet, items, contact, photo }) {
+  const saved = await db.savePet(pet);
+  try {
+    await db.saveCommitment(saved.id, items);
+    if (contact) await db.saveEmergencyContact(contact);
+  } catch (err) {
+    // 刪寵物會連承諾一起刪掉。刪除也失敗就只能丟出原本的錯誤
+    await db.deletePet(saved.id).catch((e) => console.error(e));
+    throw err;
+  }
+  if (!photo) return { pet: saved, photoFailed: false };
+  try {
+    const photo_url = await db.uploadPetPhoto(saved.id, await photo());
+    return { pet: await db.savePet({ id: saved.id, photo_url }).then((p) => ({ ...saved, ...p })), photoFailed: false };
+  } catch (err) {
+    console.error(err);
+    return { pet: saved, photoFailed: true };
+  }
+}
+
+// 縮到長邊不超過 max，不放大
+export function fitWithin(width, height, max) {
+  const scale = Math.min(1, max / Math.max(width, height));
+  return [width, height].map((n) => Math.max(1, Math.round(n * scale)));
+}

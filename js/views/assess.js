@@ -1,6 +1,6 @@
 // 飼養前準備度評估（不用登入）：#/assess/0 到家了嗎、/1～/8 題目、/worry 擔心程度、/result 結果
 // 作答存在 pendingAssessment，重新整理不會不見
-import { shell, disclaimer, toast, go } from '../ui.js';
+import { shell, disclaimer, toast, toastAfterNav, go } from '../ui.js';
 import { ARRIVAL_QUESTION, WORRY_QUESTION } from '../content.js';
 import { questionsFor, scoreAssessment, pendingAssessment, carryOver } from '../logic/assess.js';
 import { S } from '../state.js';
@@ -74,6 +74,7 @@ function quiz(step, data) {
         <button type="button" class="quiz__skip" id="skip">先跳過</button>
         <button type="submit" class="btn btn--primary">${s.next}</button>
       </div>
+      ${step === 0 && !S.session ? '<a class="quiz__login" href="#/auth/login">已經有帳號？登入</a>' : ''}
     </form>
   </div>`;
 }
@@ -91,19 +92,15 @@ function ring(percent) {
 }
 
 function result(data) {
-  const { percent, fixes } = scoreAssessment(data.answers);
-  // species 不計分，只答它等於沒有分數可看
-  const answered = Object.keys(data.answers).some((key) => key !== 'species');
-  let list;
-  if (!answered) list = `<p class="result__note">你把題目都跳過了，<a href="${START}">回去回答幾題</a>，才看得出準備程度。</p>`;
-  else if (!fixes.length) list = '<p class="result__note">太好了，你準備得很周全，接下來幫牠建立檔案吧。</p>';
-  else {
-    list = `<h2>再做這 ${fixes.length} 件事就更安心</h2>
-      <ul>${fixes.map((f) => `<li>${esc(f.text)}</li>`).join('')}</ul>`;
-  }
+  const { percent, fixes, skipped } = scoreAssessment(data.answers);
+  const list = fixes.length
+    ? `<h2>再做這 ${fixes.length} 件事就更安心</h2>
+      <ul>${fixes.map((f) => `<li>${esc(f.text)}</li>`).join('')}</ul>`
+    : '<p class="result__note">太好了，你準備得很周全，接下來幫牠建立檔案吧。</p>';
   return `<div class="result">
     ${ring(percent)}
     <h1>你已經準備好 ${percent}%</h1>
+    ${skipped ? `<p class="result__skipped">（略過 ${skipped} 題）</p>` : ''}
     <section class="result__fixes">${list}</section>
     <div class="result__foot">
       ${disclaimer()}
@@ -148,7 +145,7 @@ async function makePlan(button) {
     await carryOver(await import('../db.js'), todayISO());
   } catch (err) {
     console.error(err); // 暫存還在，下次開 App 會再試
-    toast('評估結果暫時存不起來，下次打開會再試一次', true);
+    toastAfterNav('評估結果暫時存不起來，下次打開會再試一次', true);
   }
   go('#/pet/new');
 }

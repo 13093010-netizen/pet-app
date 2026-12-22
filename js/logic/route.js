@@ -14,3 +14,12 @@ export function parseRoute(hash) {
   const [name = 'home', ...params] = parts;
   return { name, params };
 }
+
+const PUBLIC = new Set(['auth', 'assess']); // 不用登入就能看的畫面
+
+// 回傳要改去的網址；null 代表可以直接看。booting 是 App 剛打開的那一次
+export function guard(name, { loggedIn, booting = false }) {
+  if (loggedIn) return name === 'auth' ? '#/home' : null;
+  if (PUBLIC.has(name)) return null;
+  return booting ? '#/assess/0' : '#/auth';
+}
