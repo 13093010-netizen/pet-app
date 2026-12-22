@@ -2,6 +2,8 @@
 import { shell, pointsBadge, toast, toastAfterNav, go } from '../ui.js';
 import { journeyDay, pointsSum } from '../logic/journey.js';
 import { canSpend } from '../logic/wellbeing.js';
+import { categoryOf, loadEquipped, toggleEquipped } from '../logic/cosmetics.js';
+import { svg, fishShape, boneShape, spark, star, bow, frameShapes, stickerArt, PERSON } from '../cosmetic-art.js';
 import { isMissing } from '../logic/account.js';
 import { S } from '../state.js';
 import { errText } from '../errors.js';
@@ -12,29 +14,19 @@ const GOAL = 10000;
 const MEAL = 150;
 const CERTIFICATE = 300;
 
-const svg = (body, box = '0 0 52 52') => `<svg aria-hidden="true" viewBox="${box}">${body}</svg>`;
-const fill = (color, body) => `<g style="fill:var(--${color})">${body}</g>`;
-
-const fishShape = (color, at = '') => fill(color, `<g transform="${at}"><ellipse cx="23" cy="26" rx="14" ry="9"/><path d="M34 26l11-9v18z"/></g>`);
-const boneShape = (color) => fill(color, '<g transform="rotate(-35 26 26)"><rect x="14" y="22" width="24" height="8"/><circle cx="14" cy="21" r="6"/><circle cx="14" cy="31" r="6"/><circle cx="38" cy="21" r="6"/><circle cx="38" cy="31" r="6"/></g>');
-const spark = (x, y, r) => fill('orange', `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`);
-const star = (color, x, y, s = 1) => fill(color, `<path transform="translate(${x} ${y}) scale(${s})" d="M0-8L2.4-2.6 8-2 4 2 5 8 0 5-5 8-4 2-8-2-2.4-2.6Z"/>`);
-const bow = (x, y, s = 1) => fill('level-red', `<path opacity=".65" transform="translate(${x} ${y}) rotate(-20) scale(${s})" d="M0 0L-9-6V6ZM0 0L9-6V6Z"/>`);
-const PERSON = fill('pink-400', '<circle cx="26" cy="20" r="9"/><path d="M20 24h12l4 20H16z"/>');
-
 const SHELVES = [
   { title: '大頭貼', items: [
-    { id: 'sticker-fish', name: '小魚貼紙', cost: 50, art: svg(fishShape('cyan')) },
-    { id: 'sticker-bone', name: '骨頭貼紙', cost: 50, art: svg(boneShape('grey-300')) },
-    { id: 'sticker-spark', name: '星光貼紙', cost: 50, art: svg(spark(26, 26, 15)) },
-    { id: 'sticker-bone-spark', name: '閃亮骨頭貼紙', cost: 80, art: svg(boneShape('grey-300') + spark(41, 11, 10)) },
-  ] },
+    { id: 'sticker-fish', name: '小魚貼紙', cost: 50 },
+    { id: 'sticker-bone', name: '骨頭貼紙', cost: 50 },
+    { id: 'sticker-spark', name: '星光貼紙', cost: 50 },
+    { id: 'sticker-bone-spark', name: '閃亮骨頭貼紙', cost: 80 },
+  ].map((i) => ({ ...i, art: stickerArt(i.id) })) },
   { title: '大頭框', items: [
-    { id: 'frame-fish', name: '小魚大頭框', cost: 100, art: svg(PERSON + fishShape('cyan', 'translate(-6 -6) scale(.45)') + fishShape('cyan', 'translate(34 14) rotate(60) scale(.45)') + fishShape('cyan', 'translate(0 34) rotate(20) scale(.4)')) },
-    { id: 'frame-bow', name: '蝴蝶結大頭框', cost: 100, art: svg(PERSON + bow(10, 6) + bow(43, 44, 0.6)) },
-    { id: 'frame-plain', name: '簡單大頭框', cost: 50, art: svg(PERSON) },
-    { id: 'frame-star', name: '星星大頭框', cost: 100, art: svg(PERSON + star('violet', 45, 8) + star('violet', 7, 40, 0.6) + star('violet', 43, 43, 0.6)) },
-  ] },
+    { id: 'frame-fish', name: '小魚大頭框', cost: 100 },
+    { id: 'frame-bow', name: '蝴蝶結大頭框', cost: 100 },
+    { id: 'frame-plain', name: '簡單大頭框', cost: 50 },
+    { id: 'frame-star', name: '星星大頭框', cost: 100 },
+  ].map((i) => ({ ...i, art: svg(PERSON + frameShapes(i.id)) })) },
 ];
 
 const THEME = { id: 'theme-lilac', name: '薰衣草主題', cost: 200 };
@@ -48,7 +40,14 @@ const themeArt = svg(`
   ${star('star-yellow', 4, 6, 1.2)}${star('star-yellow', 154, 34, 0.7)}${star('star-yellow', 34, 70, 0.7)}${star('star-yellow', 182, 3, 0.7)}`, '-6 -6 302 140');
 
 const ARROW = '<button type="button" class="shelf__more" aria-label="更多造型">→</button>';
-const goods = (item, art, owned, cls) => `<button type="button" class="${cls}" data-item="${item.id}" data-cost="${item.cost}" data-name="${item.name}"${owned.includes(item.id) ? ' data-owned' : ''} aria-label="${item.name}，${owned.includes(item.id) ? '已擁有' : `${item.cost} 點`}">${art}</button>`;
+function goods(item, art, owned, equipped, cls) {
+  const has = owned.includes(item.id);
+  const used = has && equipped[categoryOf(item.id)] === item.id;
+  const word = !has ? '' : used ? '使用中' : '使用';
+  return `<button type="button" class="${cls}" data-item="${item.id}" data-cost="${item.cost}" data-name="${item.name}"${has ? ' data-owned' : ''} aria-label="${item.name}，${has ? word : `${item.cost} 點`}"${has ? ` aria-pressed="${used}"` : ''}>
+    <span class="goods__art">${art}</span>${word ? `<small class="goods__state">${word}</small>` : ''}
+  </button>`;
+}
 
 const shelf = (title, body) => `<section class="shelf" data-name="${title}">
   <h2 class="shelf__tab">${title}</h2>
@@ -62,7 +61,7 @@ const perk = (id, icon, title, sub, cost) => `<button type="button" class="perk"
   <span class="perk__icon">${icon}</span><span class="perk__text"><b>${title}</b><small>${sub}</small></span><span class="perk__cost">${cost} 點</span>
 </button>`;
 
-export function shopHtml({ points = 0, total = 0, owned = [] }) {
+export function shopHtml({ points = 0, total = 0, owned = [], equipped = {} }) {
   const percent = Math.min(100, Math.round(total / GOAL * 100));
   const have = owned.includes('certificate');
   return shell(`<div class="shop">
@@ -83,8 +82,8 @@ export function shopHtml({ points = 0, total = 0, owned = [] }) {
       ${perk('certificate', ICON_CAP, '新手畢業證書', have ? '已領取' : '完成 30 天後可領取', CERTIFICATE)}
     </div>
     <div class="shop__shelves">
-      ${SHELVES.map((s) => shelf(s.title, s.items.map((i) => goods(i, i.art, owned, 'goods')).join(''))).join('')}
-      ${shelf('主題', goods(THEME, themeArt, owned, 'theme'))}
+      ${SHELVES.map((s) => shelf(s.title, s.items.map((i) => goods(i, i.art, owned, equipped, 'goods')).join(''))).join('')}
+      ${shelf('主題', goods(THEME, themeArt, owned, equipped, 'theme'))}
       <p class="hint" id="nothing" hidden>找不到符合的項目。</p>
     </div>
   </div>`, 'shop', { bleed: false });
@@ -101,6 +100,7 @@ function localOwned() {
 }
 
 let state = { points: 0, owned: [] };
+const userId = () => S.session?.user?.id;
 let missing = false; // 資料庫還沒更新
 
 async function soft(load, fallback) {
@@ -121,7 +121,7 @@ export async function view() {
   const redeemed = rows.map((r) => r.reason?.match(/^redeem:(.+)$/)?.[1]).filter(Boolean);
   S.points = pointsSum(rows);
   state = { points: S.points, owned: [...new Set([...redeemed, ...localOwned()])] };
-  return shopHtml({ ...state, total });
+  return shopHtml({ ...state, total, equipped: loadEquipped(store, userId()) });
 }
 
 export function bind(root) {
@@ -162,7 +162,11 @@ export function bind(root) {
 
   root.querySelectorAll('[data-item]').forEach((button) => button.addEventListener('click', () => {
     const { item, cost, name } = button.dataset;
-    if ('owned' in button.dataset) return toast(`你已經有「${name}」了`);
+    if ('owned' in button.dataset) { // 擁有的：使用；再點一次取下
+      const on = toggleEquipped(store, userId(), item);
+      toastAfterNav(on ? `換上「${name}」了` : `取下「${name}」了`);
+      return go('#/shop');
+    }
     redeem(item, Number(cost), name);
   }));
 

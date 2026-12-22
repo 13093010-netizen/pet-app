@@ -12,7 +12,7 @@ import * as reminders from './views/reminders.js';
 import * as survey from './views/survey.js';
 import { errText } from './errors.js';
 import { esc, todayISO, store } from './util.js';
-import { carryOver } from './logic/assess.js';
+import { carryOver, pendingWorry } from './logic/assess.js';
 import * as splash from './views/splash.js';
 import * as start from './views/start.js';
 import * as auth from './views/auth.js';
@@ -88,6 +88,7 @@ function onSession(session) {
     }, 0);
   } else if (!session && was) {
     clearUser();
+    pendingWorry.clear(); // 不要帶到下一個登入的人身上
     unsubscribePush();
     go('#/auth');
   }

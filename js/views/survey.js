@@ -2,6 +2,7 @@
 import { shell, topbar, toast, toastAfterNav, go } from '../ui.js';
 import { WORRY_QUESTION } from '../content.js';
 import { journeyDay } from '../logic/journey.js';
+import { setMoodConsent } from '../logic/assess.js';
 import { surveyDue, surveyedDays, SURVEY_DAYS } from '../logic/wellbeing.js';
 import { isMissing } from '../logic/account.js';
 import { S } from '../state.js';
@@ -33,7 +34,7 @@ function consentForm() {
     </form>`;
 }
 
-function questions(due) {
+export function questionsHtml(due) {
   const { q, min, max } = WORRY_QUESTION;
   const ends = { [min]: `${min} 不擔心`, [max]: `${max} 非常擔心` };
   const scores = Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => option('worry', n, ends[n] ?? n)).join('');
@@ -50,7 +51,7 @@ export function surveyHtml({ due, consent, unavailable = false }) {
   const body = unavailable ? note('問卷功能準備中，晚點再來。')
     : consent === false ? note('你選擇不記錄這些回答。想開啟的話，可以到個人設定的「我的資料與隱私」。', '#/settings', '到個人設定')
       : due === null ? note('現在沒有要填的問卷。')
-        : consent === null ? consentForm() : questions(due);
+        : consent === null ? consentForm() : questionsHtml(due);
   return shell(`${topbar(due ? `第 ${due} 天的小問卷` : '小問卷', '#/home')}${body}`, 'home');
 }
 
@@ -86,15 +87,20 @@ export function bind(root) {
   consent?.addEventListener('submit', (e) => {
     e.preventDefault();
     guarded(consent.querySelector('[type=submit]'), async (db) => {
-      await db.saveConsent('mood', true);
+      await setMoodConsent(db, true);
       go('#/survey');
     });
   });
   root.querySelector('#decline')?.addEventListener('click', (e) => guarded(e.currentTarget, async (db) => {
-    await db.saveConsent('mood', false);
+    await setMoodConsent(db, false);
     go('#/home');
   }));
 
+  bindQuestions(root, () => go('#/home'));
+}
+
+// 送出三題；畢業回顧也用同一份
+export function bindQuestions(root, after) {
   const form = root.querySelector('#survey-form');
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -108,7 +114,7 @@ export function bind(root) {
       });
       if (!saved) return;
       toastAfterNav('記下來了');
-      go('#/home');
+      after();
     });
   });
 }

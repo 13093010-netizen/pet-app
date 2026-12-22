@@ -44,53 +44,81 @@ export function scoreAssessment(answers) {
 }
 
 // Safari 私密模式等情況下 localStorage 可能丟錯：改存在記憶體，評估照樣做得完
-let fallback = null; // 寫不進 localStorage 時的暫存
-
-export const pendingAssessment = {
-  save(obj) {
-    try {
-      globalThis.localStorage.setItem(PENDING_KEY, JSON.stringify(obj));
+function localEntry(key) {
+  let fallback = null; // 寫不進 localStorage 時的暫存
+  return {
+    save(obj) {
+      try {
+        globalThis.localStorage.setItem(key, JSON.stringify(obj));
+        fallback = null;
+      } catch {
+        fallback = obj;
+      }
+    },
+    load() {
+      if (fallback) return fallback;
+      try {
+        const value = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null');
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+      } catch {
+        return null;
+      }
+    },
+    clear() {
       fallback = null;
-    } catch {
-      fallback = obj;
-    }
-  },
-  load() {
-    if (fallback) return fallback;
-    try {
-      const value = JSON.parse(globalThis.localStorage?.getItem(PENDING_KEY) ?? 'null');
-      return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-    } catch {
-      return null;
-    }
-  },
-  clear() {
-    fallback = null;
-    try {
-      globalThis.localStorage?.removeItem(PENDING_KEY);
-    } catch { /* 清不掉就算了 */ }
-  },
-};
+      try {
+        globalThis.localStorage?.removeItem(key);
+      } catch { /* 清不掉就算了 */ }
+    },
+  };
+}
 
-// 登入後把做完的評估存進帳號：準備度一筆、擔心程度記為第 0 天。
+export const pendingAssessment = localEntry(PENDING_KEY);
+// 第 0 天的擔心分數 { score, date }：本人同意記錄前只留在這支手機
+export const pendingWorry = localEntry('pendingWorry');
+
+const saveOn = (fields, date) => saveMoodDay(fields, { today: date });
+
+// 同意了才寫成第 0 天，不同意就丟掉；還沒問過、讀不到或寫不進去就留著
+async function flushWorry(db, saveDay) {
+  const worry = pendingWorry.load();
+  if (!worry) return;
+  try {
+    const granted = await db.getConsent('mood');
+    if (granted === false) return pendingWorry.clear();
+    if (granted === true && await saveDay({ day: 0, mood: worry.score }, worry.date) !== false) pendingWorry.clear();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// 同意或不同意記錄心情分數。問卷頁和個人設定都走這裡
+export async function setMoodConsent(db, granted, saveDay = saveOn) {
+  await db.saveConsent('mood', granted);
+  if (!granted) return pendingWorry.clear();
+  await flushWorry(db, saveDay);
+}
+
+// 登入後把做完的評估存進帳號：準備度一筆；擔心程度要同意後才記為第 0 天。
 // 暫存格式：{ arrived, answers, worry, done, readinessSaved }。回傳有沒有存東西。
 let carrying = null; // 啟動和登入事件可能同時呼叫
 
-export function carryOver(db, today, saveDay = (fields) => saveMoodDay(fields, { today })) {
+export function carryOver(db, today, saveDay = saveOn) {
   carrying ??= carry(db, today, saveDay).finally(() => { carrying = null; });
   return carrying;
 }
 
 async function carry(db, today, saveDay) {
   const data = pendingAssessment.load();
-  if (!data?.done) return false;
-  const answers = data.answers ?? {};
-  if (!data.readinessSaved) {
-    await db.saveReadiness({ arrived: data.arrived, ...answers }, scoreAssessment(answers).percent);
-    pendingAssessment.save({ ...data, readinessSaved: true });
+  if (data?.done) {
+    const answers = data.answers ?? {};
+    if (!data.readinessSaved) {
+      await db.saveReadiness({ arrived: data.arrived, ...answers }, scoreAssessment(answers).percent);
+      pendingAssessment.save({ ...data, readinessSaved: true });
+    }
+    if (data.worry) pendingWorry.save({ score: data.worry, date: today });
+    pendingAssessment.clear();
   }
-  // 問卷功能還沒開放時留著暫存，下次開啟再存第 0 天
-  if (data.worry && await saveDay({ day: 0, mood: data.worry }) === false) return true;
-  pendingAssessment.clear();
-  return true;
+  await flushWorry(db, saveDay);
+  return Boolean(data?.done);
 }

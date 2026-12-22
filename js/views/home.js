@@ -3,6 +3,8 @@ import { shell, pointsBadge, petAvatar, toast, go } from '../ui.js';
 import { S } from '../state.js';
 import { journeyDay, weekLabel, dialDays, tasksFor, completeTask, localDone, POINTS_PER_TASK } from '../logic/journey.js';
 import { surveyDue, surveyedDays } from '../logic/wellbeing.js';
+import { loadEquipped } from '../logic/cosmetics.js';
+import { stickerHtml } from '../cosmetic-art.js';
 import { graduationSeen } from './graduation.js';
 import { dueToday } from '../rules.js';
 import { errText } from '../errors.js';
@@ -47,14 +49,14 @@ const reminderRow = (r, today) => `<li${r.last_done === today ? ' class="is-done
   <span>${esc(r.title)}</span><time>${r.remind_time ? esc(r.remind_time.slice(0, 5)) : '今天'}</time>
 </li>`;
 
-export function homeHtml({ pet, journey, points, done = [], reminders = [], survey = null, today = todayISO() }) {
+export function homeHtml({ pet, journey, points, done = [], reminders = [], survey = null, cosmetics = {}, today = todayISO() }) {
   const { day, graduated, label } = journey;
   const tasks = graduated ? [] : tasksFor(pet.species, day);
-  return shell(`<div class="home">
+  return shell(`<div class="home${cosmetics.theme ? ` home--${cosmetics.theme}` : ''}">
     <h1 class="sr-only">主頁</h1>
     <header class="home__head">
-      <a href="#/start" aria-label="${esc(pet.name)}的相遇頁，可以換照片">${petAvatar(pet, 54)}</a>
-      <p class="home__title">${esc(pet.name)}和相遇的<br>${label}</p>
+      <a href="#/start" aria-label="${esc(pet.name)}的相遇頁，可以換照片">${petAvatar(pet, 54, cosmetics.frame)}</a>
+      <p class="home__title">${esc(pet.name)}${stickerHtml(cosmetics.sticker)}和相遇的<br>${label}</p>
       ${pointsBadge(points)}
     </header>
     ${survey ? `<a class="home__survey" href="#/survey">第 ${survey} 天的小問卷，花你 30 秒</a>` : ''}
@@ -110,7 +112,7 @@ export async function view() {
   S.points = points;
   const survey = db ? await soft(() => dueSurvey(db, journey.day), null) : null;
   const done = [...rows.filter((r) => r.day === journey.day).map((r) => r.idx), ...localDone(store, pet.id, journey.day)];
-  return homeHtml({ pet, journey, points, done, reminders: reminders.filter((r) => dueToday(r, today)), survey, today });
+  return homeHtml({ pet, journey, points, done, reminders: reminders.filter((r) => dueToday(r, today)), survey, cosmetics: loadEquipped(store, S.session?.user?.id), today });
 }
 
 export function bind(root) {

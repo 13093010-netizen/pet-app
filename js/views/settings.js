@@ -1,5 +1,8 @@
 // 個人設定（個人設定.png）：等級、檔案與紀錄、緊急照顧人、資料與隱私、帳號按鈕
 import { shell, petAvatar, pointsBadge, toast, toastAfterNav, go } from '../ui.js';
+import { setMoodConsent } from '../logic/assess.js';
+import { loadEquipped } from '../logic/cosmetics.js';
+import { stickerHtml } from '../cosmetic-art.js';
 import { journeyDay, ownerLevel, pointsSum } from '../logic/journey.js';
 import { isMissing } from '../logic/account.js';
 import { S } from '../state.js';
@@ -8,15 +11,15 @@ import { esc, todayISO, store } from '../util.js';
 
 const SOON = '功能準備中';
 
-export function settingsHtml({ pet = null, points = 0, earned = 0, consent = null, contact = null, today = todayISO() }) {
+export function settingsHtml({ pet = null, points = 0, earned = 0, consent = null, contact = null, cosmetics = {}, today = todayISO() }) {
   const { level, toNext, percent } = ownerLevel(earned);
   const name = pet ? esc(pet.name) : '毛孩';
   return shell(`<div class="settings">
     <h1 class="sr-only">個人設定</h1>
     <div class="settings__points">${pointsBadge(points)}</div>
     <header class="settings__head">
-      ${petAvatar(pet, 54)}
-      <p>新手飼主　Lv.${level}${pet ? `<br>照顧${name}第 ${journeyDay(pet.adopted_on, today).day} 天` : ''}</p>
+      ${petAvatar(pet, 54, cosmetics.frame)}
+      <p>新手飼主　Lv.${level}${stickerHtml(cosmetics.sticker)}${pet ? `<br>照顧${name}第 ${journeyDay(pet.adopted_on, today).day} 天` : ''}</p>
     </header>
     <section class="settings__level">
       <p><span>升到 Lv.${level + 1}</span><span>還差 ${toNext} 點</span></p>
@@ -66,6 +69,7 @@ let consent = null; // bind 切換時要知道目前的值
 
 export async function view() {
   if (!S.session) return settingsHtml({ pet: S.pet, points: S.points });
+  const cosmetics = loadEquipped(store, S.session.user.id);
   const db = await import('../db.js');
   const [rows, granted, contact] = await Promise.all([
     soft(db.pointsRows, []),
@@ -75,7 +79,7 @@ export async function view() {
   consent = granted;
   S.points = pointsSum(rows);
   const earned = pointsSum(rows.filter((r) => r.delta > 0));
-  return settingsHtml({ pet: S.pet, points: S.points, earned, consent, contact });
+  return settingsHtml({ pet: S.pet, points: S.points, earned, consent, contact, cosmetics });
 }
 
 function download(name, data) {
@@ -117,7 +121,7 @@ export function bind(root) {
 
   on('#consent', 'click', async (db, button) => {
     const next = consent !== true;
-    await db.saveConsent('mood', next);
+    await setMoodConsent(db, next);
     consent = next;
     button.setAttribute('aria-pressed', String(next));
     button.textContent = next ? '問卷記錄：開啟' : '問卷記錄：關閉';
@@ -130,12 +134,13 @@ export function bind(root) {
   });
 
   on('#delete', 'click', async (db) => {
-    if (!confirm('要刪除你的資料嗎？寵物檔案、紀錄、提醒和照片都會永久刪除，無法復原。\n\n登入帳號本身和點數紀錄 App 刪不掉，要另外寄信給 FurEver 團隊處理。')) return;
+    if (!confirm('要刪除你的資料嗎？寵物檔案、紀錄、提醒、設定和照片都會永久刪除，無法復原。\n\n登入用的 Email 帳號需要由 App 管理者刪除。')) return;
     const { deleteMyData } = await import('../logic/account.js');
     const { id } = S.session.user;
     await deleteMyData(db.sb, id);
     store(`owned:${id}`, null);
-    toastAfterNav('資料已刪除。要連登入帳號一起刪，請寄信給團隊');
+    store(`equipped:${id}`, null);
+    toastAfterNav('你的寵物、紀錄與設定已刪除。登入用的 Email 帳號需要由 App 管理者刪除。');
     await db.signOut();
   });
 

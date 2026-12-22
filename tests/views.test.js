@@ -217,10 +217,10 @@ test('畢業回顧：紀錄摘要、擔心程度、證書', async () => {
   const pet = { id: 'p1', name: '小橘', species: 'cat', adopted_on: '2026-11-01' };
   const base = { pet, graduated: true, summary: { tasks: 12, logs: 5, checks: 1 } };
   const ask = graduation.graduationHtml({ ...base, worry: { first: 4, latest: null, hasFinal: false } });
-  for (const t of ['新手畢業證書', '小橘', '2026/11/30', '12', '你現在對養牠有多擔心？', '開始日常模式']) assert.ok(ask.includes(t), t);
-  const done = graduation.graduationHtml({ ...base, worry: { first: 4, latest: 2, hasFinal: true } });
+  for (const t of ['新手畢業證書', '小橘', '2026/11/30', '12', '你現在對養牠有多擔心？', '這 30 天有想過放棄嗎？', '你知道下一步嗎？', 'name="worry"', 'name="want_quit"', 'name="knows_next"', '開始日常模式']) assert.ok(ask.includes(t), t);
+  const done = graduation.graduationHtml({ ...base, answered: true, worry: { first: 4, latest: 2, hasFinal: true } });
   assert.match(done, /到家時 4 分，現在 2 分/);
-  assert.doesNotMatch(done, /data-worry/);
+  assert.doesNotMatch(done, /name="want_quit"/);
 });
 
 test('回顧：照設計稿的內容、療程只在有用藥提醒時出現、有提示文字', async () => {
@@ -341,8 +341,28 @@ test('主頁問卷橫幅只在該填時出現；畢業回顧沒同意就不直�
   assert.doesNotMatch(home.homeHtml(data), /#\/survey/);
   const graduation = await load('graduation');
   const ask = graduation.graduationHtml({ pet: data.pet, graduated: true, consented: null, summary: { tasks: 0, logs: 0, checks: 0 }, worry: { first: null, latest: null, hasFinal: false } });
-  assert.doesNotMatch(ask, /data-worry/);
+  assert.doesNotMatch(ask, /name="worry"/);
   assert.match(ask, /href="#\/survey"/);
   const declined = graduation.graduationHtml({ pet: data.pet, graduated: true, consented: false, summary: { tasks: 0, logs: 0, checks: 0 }, worry: { first: null, latest: null, hasFinal: false } });
-  assert.doesNotMatch(declined, /data-worry|#\/survey/);
+  assert.doesNotMatch(declined, /name="worry"|#\/survey/);
+});
+
+test('商店與頁首：擁有的外觀可以使用，裝備後看得到', async () => {
+  const shop = await load('shop');
+  const html = shop.shopHtml({ owned: ['sticker-fish', 'frame-bow'], equipped: { sticker: 'sticker-fish' } });
+  assert.match(html, /data-item="sticker-fish"[^]*?使用中/);
+  assert.match(html, /data-item="frame-bow"(?:(?!<\/button>)[^])*>使用</);
+  assert.doesNotMatch(html, /data-item="sticker-bone"(?:(?!<\/button>)[^])*使用/);
+  const cosmetics = { sticker: 'sticker-fish', frame: 'frame-bow', theme: 'theme-lilac' };
+  const pet = { id: 'p1', name: '小橘', species: 'cat' };
+  const home = (await load('home')).homeHtml({ pet, journey: { day: 6, graduated: false, label: 'DAY 6/30' }, points: 0, cosmetics });
+  const review = (await load('review')).reviewHtml({ pet, cosmetics });
+  const settings = (await load('settings')).settingsHtml({ pet, cosmetics });
+  for (const page of [home, review, settings]) {
+    assert.match(page, /class="sticker"/);
+    assert.match(page, /avatar-frame avatar-frame--frame-bow/);
+  }
+  assert.match(home, /home--theme-lilac/);
+  const plain = (await load('home')).homeHtml({ pet, journey: { day: 6, graduated: false, label: 'DAY 6/30' }, points: 0 });
+  assert.doesNotMatch(plain, /sticker|avatar-frame|home--theme/);
 });

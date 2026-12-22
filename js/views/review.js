@@ -5,6 +5,8 @@ import { S } from '../state.js';
 import { FIELDS, observations, steadyFields, weightSeries, valueText } from '../logic/observe.js';
 import { addPhoto, firstPhoto, isStorageMissing } from '../logic/album.js';
 import { journeyDay } from '../logic/journey.js';
+import { loadEquipped } from '../logic/cosmetics.js';
+import { stickerHtml } from '../cosmetic-art.js';
 import { dueToday, nextDate } from '../rules.js';
 import { errText } from '../errors.js';
 import { esc, todayISO, toISO, addDays, daysBetween, fmtDate, store } from '../util.js';
@@ -92,7 +94,7 @@ function observationLines(logs, pet, today) {
 
 const filePick = (name, body, cls) => `<label class="${cls}">${body}<input class="sr-only" type="file" accept="image/*" data-photo="${name}"></label>`;
 
-export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo = null, today = todayISO(), failed = false }) {
+export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo = null, today = todayISO(), failed = false, cosmetics = {} }) {
   const journey = journeyDay(pet.adopted_on, today);
   const series = weightSeries(logs);
   const kg = series.at(-1)?.kg ?? (Number(pet.weight_kg) || null);
@@ -101,8 +103,8 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
     <h1 class="sr-only">回顧</h1>
     <div class="review__points">${pointsBadge(points)}</div>
     <header class="review__head">
-      ${petAvatar(pet, 54)}
-      <p>${esc(pet.name)}和相遇的<br><b>${journey.label}</b></p>
+      ${petAvatar(pet, 54, cosmetics.frame)}
+      <p>${esc(pet.name)}${stickerHtml(cosmetics.sticker)}和相遇的<br><b>${journey.label}</b></p>
     </header>
     ${failed ? '<p class="hint" role="alert">紀錄暫時讀不到，請稍後再打開一次。</p>' : ''}
     ${chart(series, pet, today)}
@@ -183,7 +185,8 @@ export async function view(arg) {
   ]);
   S.points = points;
   shown = reminders;
-  return reviewHtml({ pet, points, logs, reminders, failed, photo: firstPhoto(photos, store(firstKey(pet.id))) });
+  const cosmetics = loadEquipped(store, S.session?.user?.id);
+  return reviewHtml({ pet, points, logs, reminders, failed, cosmetics, photo: firstPhoto(photos, store(firstKey(pet.id))) });
 }
 
 export function bind(root, arg) {

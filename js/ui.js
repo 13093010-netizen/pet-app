@@ -1,6 +1,7 @@
 // 共用外殼。畫面模組從這裡拿，app.js 也會轉出同一組函式
 import { DISCLAIMER } from './content.js';
 import { ICONS } from './icons.js';
+import { frameDeco } from './cosmetic-art.js';
 import { S } from './state.js';
 import { esc } from './util.js';
 
@@ -41,9 +42,12 @@ const CAT_HEAD = `<svg aria-hidden="true" viewBox="0 0 54 54">
   <g style="fill:var(--ink)"><circle cx="23" cy="37" r="3"/><circle cx="37" cy="37" r="3"/></g>
 </svg>`;
 
-export function petAvatar(pet, size = 54) {
+// frame 是裝備中的大頭框
+export function petAvatar(pet, size = 54, frame) {
   const img = pet?.photo_url ? `<img src="${esc(pet.photo_url)}" alt="">` : '';
-  return `<span class="avatar" style="width:${Number(size)}px;height:${Number(size)}px">${CAT_HEAD}${img}</span>`;
+  const avatar = `<span class="avatar" style="width:${Number(size)}px;height:${Number(size)}px">${CAT_HEAD}${img}</span>`;
+  const deco = frameDeco(frame);
+  return deco === null ? avatar : `<span class="avatar-frame avatar-frame--${frame}">${avatar}${deco}</span>`;
 }
 
 // iPhone 安裝教學：浮在畫面上，按過「知道了」就不再出現
