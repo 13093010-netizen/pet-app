@@ -45,3 +45,14 @@ test('沒有寵物食品品牌名稱', () => {
   }
   assert.deepEqual(hits, []);
 });
+
+// 顏色只能寫在 css/tokens.css（manifest.webmanifest 不是 CSS，吃不到變數）
+test('tokens.css 以外沒有色碼', () => {
+  const css = walk(join(ROOT, 'css')).map((path) => ({ name: relative(ROOT, path), text: readFileSync(path, 'utf8') }));
+  const hits = [];
+  for (const { name, text } of [...FILES, ...css]) {
+    if (name === join('css', 'tokens.css')) continue;
+    for (const [hex] of stripComments(text).matchAll(/(?<!&)#[0-9a-fA-F]{3,8}\b/g)) hits.push(`${name}: ${hex}`);
+  }
+  assert.deepEqual(hits, []);
+});

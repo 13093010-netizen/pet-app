@@ -2,12 +2,18 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { addDays } from './util.js';
+import { authStorage } from './logic/auth-storage.js';
 
 export const configured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
+// 有些瀏覽器連「讀取 localStorage 這個物件」都會丟錯
+const webStorage = (name) => {
+  try { return window[name]; } catch { return null; }
+};
+
 export const sb = configured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage(webStorage('localStorage'), webStorage('sessionStorage')) },
     })
   : null;
 

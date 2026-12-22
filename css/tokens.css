@@ -1,54 +1,56 @@
 /* =========================================================
    tokens.css — 設計變數（Design Tokens）
-   這裡就是整個 app 的「樣式表」：顏色、字型、圓角、間距。
-   改這裡的一個值，所有頁面一起變。
-   對應 Figma：每個變數可以建成 Figma 的 Variables / Styles，名稱照抄。
+   全部的色碼只寫在這個檔案。數值取自 docs/ui/v2 的設計稿。
    ========================================================= */
 :root {
-  /* 底色與文字 */
-  --color-bg: #FAF6F0;          /* 奶油底色 */
-  --color-surface: #FFFFFF;     /* 卡片 */
-  --color-soft: #F3EEE7;        /* 次要按鈕、輸入框底 */
-  --color-line: #F0EAE2;        /* 分隔線 */
-  --color-line-strong: #DDD5CA; /* 外框線 */
-  --color-ink: #2E2A26;         /* 主要文字、深色按鈕 */
-  --color-ink-2: #4D4740;       /* 次要文字 */
-  --color-muted: #6B645C;       /* 說明文字（在奶油底上對比度 > 4.5:1） */
-  --color-on-dark: #E9E3DA;     /* 深色底上的淡色文字 */
+  /* 設計稿主色 */
+  --cream: #FFF6E7;      /* 頁面底色 */
+  --pink-100: #FAD0D1;   /* 淡粉卡片、裝飾、登入頁上方 */
+  --pink-400: #F1969F;   /* 主要按鈕、底部選單 */
+  --olive-300: #B6BB79;  /* 任務區塊、常見問題、裝飾 */
+  --olive-600: #929336;  /* 進度條 */
+  --orange: #FBAF58;     /* 貓咪頭像 */
+  --cyan: #89D4E4;       /* 回顧的紀錄按鈕 */
+  --ink: #1F1F1F;        /* 文字 */
+  --white: #FFFFFF;      /* 選項、輸入框 */
 
-  /* 主色：鼠尾草綠＝安心、完成 */
-  --color-sage: #6E9E7E;
-  --color-sage-ink: #34563F;
-  --color-sage-link: #4F7A5E;
-  --color-sage-tint: #D7E8DC;
-  --color-sage-light: #CFE3D5;
+  /* 設計稿的插圖和第三方圖示另外需要的顏色 */
+  --brown: #8A5A2B;      /* 貓的耳朵、鼻子 */
+  --grey-300: #D9D9D9;   /* 登入頁的灰色方塊、分隔線 */
+  --brand-facebook: #4C75BD;
+  --brand-apple: #7F7F7F;
+  --brand-google-blue: #4285F4;
+  --brand-google-green: #34A853;
+  --brand-google-yellow: #FBBC05;
+  --brand-google-red: #EA4335;
+  --danger: #B3372B;     /* 錯誤訊息 */
 
-  /* 輔色：蜜桃＝提醒注意；奶油黃＝餵食；薰衣草＝費用、陪伴 */
-  --color-peach: #FCE6D8;
-  --color-peach-ink: #8A3F12;
-  --color-peach-strong: #E0915F;
-  --color-butter: #F8E7B0;
-  --color-lav: #ECE7F7;
-  --color-lav-ink: #4A3D7A;
-  --color-danger: #C9503A;
+  /* 由上面混出來的顏色 */
+  --muted: color-mix(in srgb, var(--ink) 65%, transparent);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --scrim: color-mix(in srgb, var(--ink) 40%, transparent);
+  --outside: color-mix(in srgb, var(--cream), var(--ink) 9%); /* 電腦上看時，手機外面的背景 */
 
   /* 字型與字級 */
   --font: 'Noto Sans TC', -apple-system, 'PingFang TC', sans-serif;
-  --fs-xs: 11px;
-  --fs-sm: 13px;
-  --fs-md: 15px;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
   --fs-lg: 20px;
-  --fs-xl: 24px;
-  --fs-num: 26px;   /* 紀錄數字 */
+  --fs-xl: 30px;
 
-  /* 圓角與間距（8 的倍數系統） */
-  --radius-sm: 14px;
-  --radius-md: 20px;
-  --radius-lg: 24px;
+  /* 圓角與間距 */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 45px;
   --radius-pill: 999px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
+  --space-6: 30px;
+
+  --phone-width: 402px;  /* 設計稿寬度 */
+  --nav-height: 62px;
 }
