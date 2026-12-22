@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { questionsFor, scoreAssessment, pendingAssessment } from '../js/logic/assess.js';
+import { readFileSync } from 'node:fs';
+import { questionsFor, scoreAssessment, pendingAssessment, carryOver } from '../js/logic/assess.js';
 import { READINESS_QUESTIONS, WORRY_QUESTION } from '../js/content.js';
 
 const labels = (q) => q.opts.map((o) => o[0]);
@@ -15,10 +16,20 @@ const best = () => Object.fromEntries(READINESS_QUESTIONS.map((q) => {
   return [q.key, q.opts.findIndex((o) => o[1] === max)];
 }));
 
-test('還沒到家：8 題依序，含「還沒決定」', () => {
-  const qs = questionsFor(false);
-  assert.deepEqual(qs.map((q) => q.key), ['species', 'time', 'budget', 'housing', 'family', 'change', 'backup', 'lifespan']);
-  assert.deepEqual(labels(qs[0]), ['貓', '狗', '還沒決定']);
+// docs/ui/v2/README.md 的「Assessment copy」，逐字比對
+const readme = readFileSync(new URL('../docs/ui/v2/README.md', import.meta.url), 'utf8');
+const COPY = readme.split('## Assessment copy')[1].split('## User decisions')[0]
+  .split('\n').filter((l) => /^\d /.test(l))
+  .map((l) => {
+    const [q, help, opts] = l.slice(2).split(' / ');
+    return { q, help, opts: opts.split('・') };
+  });
+
+test('8 題的順序、題目、說明、選項和 README 一字不差', () => {
+  assert.equal(COPY.length, 8);
+  assert.deepEqual(questionsFor(false).map((q) => ({ q: q.q, help: q.help, opts: labels(q) })), COPY);
+  assert.deepEqual(READINESS_QUESTIONS.map((q) => q.key),
+    ['species', 'time', 'housing', 'budget', 'family', 'allergy', 'backup', 'change']);
 });
 
 test('已到家：沒有「還沒決定」，且不改到原始題庫', () => {
@@ -28,11 +39,8 @@ test('已到家：沒有「還沒決定」，且不改到原始題庫', () => {
   assert.ok(labels(byKey('species')).includes('還沒決定'));
 });
 
-test('指定的題目文字與選項', () => {
-  assert.equal(byKey('change').q, '未來一兩年有搬家、換工作、生小孩或感情變化嗎？');
-  assert.equal(byKey('lifespan').q, '你知道牠可能陪你 15 年以上嗎？');
-  assert.ok(labels(byKey('housing')).includes('租屋，還沒問房東'));
-  assert.ok(labels(byKey('family')).includes('有人會過敏'));
+test('第 8 題包含感情變化', () => {
+  assert.ok(byKey('change').q.includes('搬家、換工作、生小孩或感情變化'));
 });
 
 test('擔心程度是獨立的 1–5 題，不在計分題庫', () => {
@@ -43,34 +51,40 @@ test('擔心程度是獨立的 1–5 題，不在計分題庫', () => {
 });
 
 test('租屋還沒問房東排第一', () => {
-  const answers = { ...best(), time: 0, housing: indexOf('housing', '租屋，還沒問房東') };
+  const answers = { ...best(), time: indexOf('time', '通常 9 點以後'), housing: indexOf('housing', '租屋，還沒問房東') };
   const { fixes } = scoreAssessment(answers);
   assert.equal(fixes[0].key, 'housing');
   assert.equal(fixes[0].risk, true);
   assert.match(fixes[0].text, /房東/);
 });
 
-test('有人會過敏：用過敏專用的補救文字', () => {
-  const { fixes } = scoreAssessment({ ...best(), family: indexOf('family', '有人會過敏') });
-  assert.equal(fixes[0].key, 'family');
-  assert.match(fixes[0].text, /過敏/);
-  assert.doesNotMatch(fixes[0].text, /還沒確認/);
+test('指定的高風險選項', () => {
+  for (const [key, label] of [['housing', '租屋，還沒問房東'], ['housing', '學生或員工宿舍'],
+    ['family', '有人反對'], ['allergy', '有人會過敏'], ['change', '確定會']]) {
+    const { fixes } = scoreAssessment({ ...best(), [key]: indexOf(key, label) });
+    assert.deepEqual(fixes.map((f) => [f.key, f.risk]), [[key, true]], label);
+  }
+  const risky = READINESS_QUESTIONS.flatMap((q) => q.opts.filter((o) => o[2] === 'risk'));
+  assert.equal(risky.length, 5);
+});
+
+test('各選項專用的補救文字（照結果頁設計稿的寫法）', () => {
+  const text = (key, label) => scoreAssessment({ ...best(), [key]: indexOf(key, label) }).fixes[0].text;
+  assert.equal(text('budget', '1,500 元以下'), '規劃每月飼養預算');
+  assert.equal(text('family', '有人還沒問過'), '和同住的人取得共識');
+  assert.equal(text('change', '有可能'), '預先想好生活變動的應對方式');
+  assert.match(text('allergy', '有人會過敏'), /過敏/);
+  assert.match(text('housing', '學生或員工宿舍'), /宿舍/);
 });
 
 test('風險排前面，其餘依題目順序', () => {
   const { fixes } = scoreAssessment({
-    ...best(), time: 0, budget: 0, family: indexOf('family', '有人會過敏'), change: 0, backup: 0,
+    ...best(), time: indexOf('time', '通常 9 點以後'), budget: 0, allergy: indexOf('allergy', '有人會過敏'),
+    backup: indexOf('backup', '還沒想過'), change: indexOf('change', '確定會'),
   });
   assert.deepEqual(fixes.map((f) => [f.key, f.risk]), [
-    ['family', true], ['change', true], ['time', false], ['budget', false], ['backup', false],
+    ['allergy', true], ['change', true], ['time', false], ['budget', false], ['backup', false],
   ]);
-  assert.equal(fixes[2].text, byKey('time').gap);
-});
-
-test('housing、family、change 的最低選項都是風險', () => {
-  for (const key of ['housing', 'family', 'change']) {
-    assert.equal(scoreAssessment({ ...best(), [key]: 0 }).fixes[0].risk, true, key);
-  }
 });
 
 test('全部最佳答案：100% 且沒有補救項目', () => {
@@ -81,14 +95,17 @@ test('species 不影響分數', () => {
   for (const species of [0, 1, 2]) assert.equal(scoreAssessment({ ...best(), species }).percent, 100);
 });
 
-test('percent 是四捨五入的整數；沒作答算 0 分', () => {
-  const max = READINESS_QUESTIONS.reduce((n, q) => n + Math.max(...q.opts.map((o) => o[1])), 0);
-  assert.equal(scoreAssessment({ time: 1 }).percent, Math.round((10 / max) * 100));
+test('跳過的題目不計分；全部跳過是 0%', () => {
+  const { time, ...rest } = best();
+  assert.deepEqual(scoreAssessment(rest), { percent: 100, fixes: [] });
+  const max = (key) => Math.max(...byKey(key).opts.map((o) => o[1]));
+  const { percent } = scoreAssessment({ budget: 0, backup: 0 });
+  assert.equal(percent, Math.round((max('backup') / (max('backup') + max('budget'))) * 100));
   assert.deepEqual(scoreAssessment({}), { percent: 0, fixes: [] });
 });
 
 test('永遠不回傳 blocked', () => {
-  const worst = Object.fromEntries(READINESS_QUESTIONS.map((q) => [q.key, 0]));
+  const worst = Object.fromEntries(READINESS_QUESTIONS.map((q) => [q.key, q.opts.length - 1]));
   for (const answers of [{}, best(), worst]) assert.ok(!('blocked' in scoreAssessment(answers)));
 });
 
@@ -132,13 +149,87 @@ test('pendingAssessment：資料壞掉時回傳 null', () => {
   });
 });
 
-test('pendingAssessment：localStorage 丟錯或不存在都不會壞', () => {
+test('pendingAssessment：localStorage 丟錯或不存在時改存記憶體', () => {
   const fail = () => { throw new Error('denied'); };
   for (const storage of [{ getItem: fail, setItem: fail, removeItem: fail }, undefined]) {
     withStorage(storage, () => {
       assert.doesNotThrow(() => pendingAssessment.save({ a: 1 }));
-      assert.equal(pendingAssessment.load(), null);
+      assert.deepEqual(pendingAssessment.load(), { a: 1 });
       assert.doesNotThrow(() => pendingAssessment.clear());
+      assert.equal(pendingAssessment.load(), null);
     });
   }
+});
+
+test('pendingAssessment：只有寫入失敗（配額滿）也讀得到剛存的值', () => {
+  withStorage({ getItem: () => null, setItem: () => { throw new Error('quota'); }, removeItem: () => {} }, () => {
+    pendingAssessment.save({ a: 2 });
+    assert.deepEqual(pendingAssessment.load(), { a: 2 });
+    pendingAssessment.clear();
+    assert.equal(pendingAssessment.load(), null);
+  });
+});
+
+const recorder = (fail = {}) => {
+  const calls = [];
+  const fn = (name) => async (...args) => {
+    if (fail[name]) throw new Error(name);
+    calls.push([name, ...args]);
+  };
+  return { calls, db: { saveReadiness: fn('saveReadiness'), saveMood: fn('saveMood') } };
+};
+const withMemory = async (value, run) => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: memory(), configurable: true, writable: true });
+  try {
+    pendingAssessment.save(value);
+    await run();
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before);
+    else delete globalThis.localStorage;
+  }
+};
+
+test('carryOver：存準備度、擔心程度記為第 0 天，然後清掉', async () => {
+  await withMemory({ arrived: false, answers: { backup: 0 }, worry: 4, done: true }, async () => {
+    const { calls, db } = recorder();
+    assert.equal(await carryOver(db, '2026-12-23'), true);
+    assert.deepEqual(calls, [
+      ['saveReadiness', { arrived: false, backup: 0 }, 100],
+      ['saveMood', '2026-12-21', 4, null, 0],
+    ]);
+    assert.equal(pendingAssessment.load(), null);
+    assert.equal(await carryOver(db, '2026-12-23'), false);
+  });
+});
+
+test('carryOver：沒做完的評估不上傳也不清掉；沒答擔心題不存心情', async () => {
+  await withMemory({ arrived: true, answers: { backup: 0 } }, async () => {
+    const { calls, db } = recorder();
+    assert.equal(await carryOver(db, '2026-12-23'), false);
+    assert.equal(calls.length, 0);
+    assert.ok(pendingAssessment.load());
+    pendingAssessment.save({ arrived: true, answers: {}, worry: null, done: true });
+    await carryOver(db, '2026-12-23');
+    assert.deepEqual(calls.map((c) => c[0]), ['saveReadiness']);
+  });
+});
+
+test('carryOver：存心情失敗時保留暫存，重試不重複存準備度', async () => {
+  await withMemory({ arrived: false, answers: { backup: 0 }, worry: 2, done: true }, async () => {
+    const bad = recorder({ saveMood: true });
+    await assert.rejects(carryOver(bad.db, '2026-12-23'));
+    assert.ok(pendingAssessment.load());
+    const good = recorder();
+    await carryOver(good.db, '2026-12-23');
+    assert.deepEqual(good.calls.map((c) => c[0]), ['saveMood']);
+  });
+});
+
+test('carryOver：同時呼叫兩次只存一次', async () => {
+  await withMemory({ arrived: false, answers: {}, worry: 1, done: true }, async () => {
+    const { calls, db } = recorder();
+    await Promise.all([carryOver(db, '2026-12-23'), carryOver(db, '2026-12-23')]);
+    assert.equal(calls.length, 2);
+  });
 });

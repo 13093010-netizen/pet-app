@@ -7,7 +7,8 @@ import { parseRoute } from './logic/route.js';
 import { S, setPets, clearUser } from './state.js';
 import { shell, topbar, disclaimer, toast, render, go, pointsBadge } from './ui.js';
 import { errText } from './errors.js';
-import { esc } from './util.js';
+import { esc, todayISO } from './util.js';
+import { carryOver } from './logic/assess.js';
 import * as splash from './views/splash.js';
 import * as start from './views/start.js';
 import * as auth from './views/auth.js';
@@ -16,16 +17,31 @@ import * as shop from './views/shop.js';
 import * as help from './views/help.js';
 import * as review from './views/review.js';
 import * as settings from './views/settings.js';
+import * as assess from './views/assess.js';
+import * as petForm from './views/pet-form.js';
 
 export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
-const VIEWS = { start, auth, home, shop, help, review, settings };
-const PUBLIC = new Set(['auth']); // 不用登入就能看的畫面
+const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm };
+const PUBLIC = new Set(['auth', 'assess']); // 不用登入就能看的畫面
 const SPLASH_MS = 1200;
 
 export async function loadPets(preferId) {
   setPets(await db.listPets(), preferId);
 }
+
+// 登入後把註冊前做完的評估存進帳號。失敗就留著暫存，下次再試
+async function carryAssessment() {
+  try {
+    return await carryOver(db, todayISO());
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+}
+
+// 剛帶上評估、還沒有寵物 → 接著建立檔案
+const landing = (carried) => (S.pets.length ? '#/home' : carried ? '#/pet/new' : '#/start');
 
 let latest = 0; // 畫面載入比較慢時，只畫最後一次要求的那個
 
@@ -59,7 +75,7 @@ function onSession(session) {
     // 在 onAuthStateChange 的回呼裡直接呼叫資料庫會卡住，所以延後執行
     setTimeout(async () => {
       try { await loadPets(); } catch (err) { console.error(err); }
-      go(S.pets.length ? '#/home' : '#/start');
+      go(landing(await carryAssessment()));
     }, 0);
   } else if (!session && was) {
     clearUser();
@@ -78,7 +94,11 @@ async function boot() {
   const shown = new Promise((done) => setTimeout(done, SPLASH_MS));
   try {
     S.session = await db.getSession();
-    if (S.session) await loadPets();
+    if (S.session) {
+      await loadPets();
+      // 點確認信回來時，一開啟就已經登入
+      if (await carryAssessment() && !S.pets.length) history.replaceState(null, '', '#/pet/new');
+    }
   } catch (err) {
     console.error(err);
   }

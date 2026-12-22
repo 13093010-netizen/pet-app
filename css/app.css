@@ -68,3 +68,66 @@
 .auth__social { display: flex; justify-content: space-between; margin-top: 21px; padding: 0 26px; }
 .auth__social button { width: 53px; height: 53px; padding: 0; border: 1px solid var(--pink-100); border-radius: var(--radius-pill); background: var(--white); display: grid; place-items: center; }
 .auth__social svg { width: 40px; height: 40px; }
+
+/* ---------- 準備度評估（評估測驗1–8） ---------- */
+.quiz { position: relative; display: flex; flex-direction: column; min-height: 874px; overflow: hidden; background: var(--white); }
+.quiz__blob { position: absolute; border-radius: 50%; }
+.quiz__blob--pink { left: -82px; top: -36px; width: 402px; height: 402px; background: var(--pink-100); }
+.quiz__blob--cream { left: -120px; top: 455px; width: 262px; height: 262px; background: var(--cream); }
+.quiz__blob--olive { right: -218px; bottom: -79px; width: 370px; height: 370px; background: var(--olive-300); }
+.quiz__progress { position: absolute; left: 42px; right: 52px; top: calc(env(safe-area-inset-top, 0px) + 33px); display: flex; align-items: center; font-size: var(--fs-lg); line-height: 22px; }
+.quiz__progress span { width: 44px; flex-shrink: 0; }
+.quiz__bar { flex: 1; max-width: 264px; height: 15px; border-radius: var(--radius-pill); background: var(--white); box-shadow: 0 2px 3px var(--line); overflow: hidden; }
+.quiz__bar i { display: block; height: 100%; border-radius: inherit; background: var(--olive-600); }
+.quiz__form { position: relative; flex: 1; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 112px) 40px 34px 42px; }
+.quiz__head { min-height: 143px; padding: 0 0 var(--space-4) 6px; max-width: 316px; font-size: var(--fs-lg); line-height: 24px; }
+.quiz__head h1 { font-size: inherit; font-weight: 700; }
+.quiz__opts { display: flex; flex-direction: column; gap: 21px; }
+.quiz__opt { display: flex; align-items: center; gap: var(--space-4); min-height: 59px; padding: var(--space-2) var(--space-4); border: 1px solid var(--pink-400); border-radius: 27px; background: var(--white); font-size: var(--fs-lg); cursor: pointer; }
+.quiz__opt input { appearance: none; width: 33px; height: 33px; flex-shrink: 0; margin: 0; border: 4px solid var(--pink-400); border-radius: 50%; background: var(--white); cursor: pointer; }
+.quiz__opt input:checked { background: var(--pink-400); box-shadow: inset 0 0 0 4px var(--white); }
+.quiz__foot { margin-top: auto; padding-top: var(--space-5); display: flex; flex-direction: column; align-items: flex-start; gap: 17px; }
+.quiz__skip { min-height: 26px; margin-left: 16px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-lg); color: var(--muted); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* ---------- 評估建議 ---------- */
+.result { display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 63px) 40px 34px 42px; text-align: center; }
+.result h1, .result h2 { font-size: var(--fs-lg); font-weight: 700; }
+.result__ring { position: relative; width: 142px; height: 142px; flex-shrink: 0; border-radius: 50%; overflow: hidden; }
+.result__ring svg { display: block; width: 100%; height: 100%; }
+.result__ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 36px; font-weight: 400; color: var(--white); }
+.result__ring--low b { color: var(--ink); }
+.result h1 { margin-top: 28px; }
+.result__fixes { width: 100%; margin-top: 80px; }
+.result__fixes ul { display: flex; flex-direction: column; gap: var(--space-4); margin: 24px 0 0; padding: 0; list-style: none; }
+.result__fixes li { display: grid; place-items: center; min-height: 60px; padding: var(--space-2) var(--space-3); border: 1px solid var(--pink-400); border-radius: var(--radius-md); background: var(--white); font-size: var(--fs-lg); }
+.result__note { line-height: 1.6; }
+.result__note a { text-decoration: underline; }
+.result__foot { width: 100%; margin-top: auto; padding-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); text-align: left; }
+
+/* ---------- 建立檔案 ---------- */
+.petform { display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 79px) 40px 34px 42px; font-size: var(--fs-lg); }
+.petform h1 { font-size: var(--fs-lg); font-weight: 700; line-height: 26px; text-align: center; }
+.petform__photo { align-self: center; display: flex; flex-direction: column; align-items: center; margin-top: 14px; cursor: pointer; }
+.petform__circle { width: 164px; height: 164px; border-radius: 50%; background: var(--pink-100); color: var(--pink-400); display: grid; place-items: center; overflow: hidden; }
+.petform__circle img { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; }
+.petform__circle svg { width: 78px; height: 60px; grid-area: 1 / 1; }
+.petform__photo:focus-within .petform__circle { outline: 2px solid var(--ink); outline-offset: 2px; }
+.petform__field { display: block; margin-top: 23px; }
+.petform__photo + .petform__field { margin-top: 4px; }
+.petform__field span, .petform__contact legend { display: block; line-height: 24px; }
+.petform__field input, .petform__contact input {
+  display: block; width: 100%; height: 60px; margin-top: 5px; padding: 0 var(--space-3); border: 1px solid var(--pink-400); border-radius: var(--radius-md);
+  background: var(--white); font: inherit; color: var(--ink);
+}
+.petform__field input.petform__name { font-size: var(--fs-xl); font-weight: 700; }
+.petform__species { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 10px 0; }
+.petform__species button { height: 36px; padding: 0; border: 1px solid var(--pink-400); border-radius: var(--radius-md); background: var(--pink-100); font: inherit; }
+.petform__species button[aria-pressed="true"] { background: var(--pink-400); font-weight: 700; }
+.petform__contact { margin: 23px 0 0; padding: 0; border: 0; min-width: 0; }
+.petform__contact legend { padding: 0; }
+.petform__contact legend small { margin-left: var(--space-2); font-size: var(--fs-xs); color: var(--muted); }
+.petform__contact input + input { margin-top: var(--space-3); }
+.petform__foot { display: flex; flex-direction: column; gap: 11px; margin-top: 49px; }
+.petform__commit { display: flex; align-items: center; gap: 16px; min-height: 49px; padding: var(--space-2) var(--space-2) var(--space-2) 21px; border: 1px solid var(--pink-400); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--pink-100) 65%, var(--cream)); font-size: var(--fs-sm); line-height: 1.25; cursor: pointer; }
+.petform__commit input { appearance: none; width: 20px; height: 20px; flex-shrink: 0; margin: 0; border: 2px solid var(--pink-400); border-radius: 3px; display: grid; place-items: center; cursor: pointer; }
+.petform__commit input:checked::after { content: ""; width: 5px; height: 10px; border: solid var(--pink-400); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }

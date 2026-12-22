@@ -52,6 +52,15 @@ export async function savePet(pet) {
   return check(await sb.from('pets').insert(pet).select().single());
 }
 
+// ---------- 飼主承諾、緊急照顧人 ----------
+export async function saveCommitment(petId, items) {
+  const row = { pet_id: petId, items, checked_at: new Date().toISOString() };
+  return check(await sb.from('commitments').upsert(row, { onConflict: 'pet_id' }).select().single());
+}
+export async function saveEmergencyContact({ name, phone }) {
+  return check(await sb.from('emergency_contacts').upsert({ name, phone }, { onConflict: 'user_id' }).select().single());
+}
+
 // ---------- 每日紀錄 ----------
 export async function listLogs(petId, fromDate) {
   let q = sb.from('daily_logs').select('*').eq('pet_id', petId).order('log_date', { ascending: false });
@@ -98,10 +107,10 @@ export async function seedReminders(pet, today, plan) {
 export async function getMood(weekStart) {
   return check(await sb.from('mood_checkins').select('*').eq('week_start', weekStart).maybeSingle());
 }
-export async function saveMood(weekStart, mood, concern = null) {
-  return check(
-    await sb.from('mood_checkins').upsert({ week_start: weekStart, mood, concern }, { onConflict: 'owner_id,week_start' }).select().single(),
-  );
+// day 是第幾天量的（0、7、14、21、30），不給就不寫
+export async function saveMood(weekStart, mood, concern = null, day) {
+  const row = { week_start: weekStart, mood, concern, ...(day === undefined ? {} : { day }) };
+  return check(await sb.from('mood_checkins').upsert(row, { onConflict: 'owner_id,week_start' }).select().single());
 }
 
 // ---------- 準備度評估 ----------

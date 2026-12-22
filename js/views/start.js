@@ -31,7 +31,7 @@ export async function view() {
        <a class="btn btn--primary start__go" href="#/home">開始</a>`
     : `<h1 class="start__title">還沒有毛孩的檔案</h1>
        <p class="start__note">先花幾分鐘，看看自己準備好了沒。</p>
-       <a class="btn btn--primary start__go" href="#/assess/1">做準備度評估</a>`;
+       <a class="btn btn--primary start__go" href="#/assess/0">做準備度評估</a>`;
   return shell(`<div class="start">
     <a class="start__chip" href="#/pet/new">${ICONS.backCircle}<span>建立終養計畫</span></a>
     <div class="start__photo">${CAT}</div>

@@ -2,6 +2,7 @@
 // 只給建議，不擋人：結果沒有任何「不能繼續」的欄位。
 
 import { READINESS_QUESTIONS } from '../content.js';
+import { weekStart } from '../util.js';
 
 const UNDECIDED = '還沒決定';
 const PENDING_KEY = 'pendingAssessment';
@@ -14,7 +15,7 @@ export function questionsFor(arrived) {
     : q));
 }
 
-// answers 是 { 題目 key: 選項 index }。沒作答算 0 分。
+// answers 是 { 題目 key: 選項 index }。跳過（沒作答）的題目不計分，也不算進滿分。
 // 高風險、或得分不到該題滿分六成的答案會進補救清單
 export function scoreAssessment(answers) {
   let sum = 0;
@@ -22,9 +23,9 @@ export function scoreAssessment(answers) {
   const fixes = [];
   for (const q of READINESS_QUESTIONS) {
     const best = Math.max(...q.opts.map((o) => o[1])); // species 全是 0，不影響分母
-    max += best;
     const picked = q.opts[answers[q.key]];
     if (!picked) continue;
+    max += best;
     const [, points, flag, text] = picked;
     sum += points;
     const risk = flag === 'risk';
@@ -32,17 +33,23 @@ export function scoreAssessment(answers) {
   }
   // sort 是穩定排序，同一組內維持題目順序
   fixes.sort((a, b) => Number(b.risk) - Number(a.risk));
-  return { percent: Math.round((sum / max) * 100), fixes };
+  return { percent: max ? Math.round((sum / max) * 100) : 0, fixes };
 }
 
-// Safari 私密模式等情況下 localStorage 可能丟錯，一律吞掉
+// Safari 私密模式等情況下 localStorage 可能丟錯：改存在記憶體，評估照樣做得完
+let fallback = null; // 寫不進 localStorage 時的暫存
+
 export const pendingAssessment = {
   save(obj) {
     try {
-      globalThis.localStorage?.setItem(PENDING_KEY, JSON.stringify(obj));
-    } catch { /* 存不了就算了，畫面上的結果照常顯示 */ }
+      globalThis.localStorage.setItem(PENDING_KEY, JSON.stringify(obj));
+      fallback = null;
+    } catch {
+      fallback = obj;
+    }
   },
   load() {
+    if (fallback) return fallback;
     try {
       const value = JSON.parse(globalThis.localStorage?.getItem(PENDING_KEY) ?? 'null');
       return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
@@ -51,8 +58,31 @@ export const pendingAssessment = {
     }
   },
   clear() {
+    fallback = null;
     try {
       globalThis.localStorage?.removeItem(PENDING_KEY);
-    } catch { /* 同上 */ }
+    } catch { /* 清不掉就算了 */ }
   },
 };
+
+// 登入後把做完的評估存進帳號：準備度一筆、擔心程度記為第 0 天。
+// 暫存格式：{ arrived, answers, worry, done, readinessSaved }。回傳有沒有存東西。
+let carrying = null; // 啟動和登入事件可能同時呼叫
+
+export function carryOver(db, today) {
+  carrying ??= carry(db, today).finally(() => { carrying = null; });
+  return carrying;
+}
+
+async function carry(db, today) {
+  const data = pendingAssessment.load();
+  if (!data?.done) return false;
+  const answers = data.answers ?? {};
+  if (!data.readinessSaved) {
+    await db.saveReadiness({ arrived: data.arrived, ...answers }, scoreAssessment(answers).percent);
+    pendingAssessment.save({ ...data, readinessSaved: true });
+  }
+  if (data.worry) await db.saveMood(weekStart(today), data.worry, null, 0);
+  pendingAssessment.clear();
+  return true;
+}

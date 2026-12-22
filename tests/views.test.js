@@ -24,7 +24,7 @@ test('啟動畫面與開始畫面', async () => {
 
   const start = await load('start');
   S.pet = null;
-  assert.match(await start.view(), /href="#\/assess\/1"/);
+  assert.match(await start.view(), /href="#\/assess\/0"/);
   S.pet = { name: '<小橘>', adopted_on: '2026-12-08' };
   const html = await start.view();
   assert.match(html, /你和&lt;小橘&gt;的相遇/);
@@ -43,6 +43,59 @@ test('登入三個畫面照設計稿的字', async () => {
   const signup = await auth.view('signup');
   assert.ok(signup.includes('Repeat passord'));
   assert.ok(!signup.includes('Remeber me'));
+});
+
+test('評估各步驟的畫面', async () => {
+  const assess = await load('assess');
+  const { pendingAssessment } = await import('../js/logic/assess.js');
+  pendingAssessment.save({ arrived: false, answers: { species: 1 } });
+  const branch = await assess.view('0');
+  assert.match(branch, /牠已經到家了嗎？/);
+  assert.match(branch, /已經到家/);
+  assert.match(branch, /還沒，正在準備/);
+  assert.doesNotMatch(branch, /\/8/);
+  const q1 = await assess.view('1');
+  for (const t of ['>1/8<', '你想養的是？', '還沒決定', '>先跳過<', '>下一題<']) assert.ok(q1.includes(t), t);
+  assert.match(q1, /value="1" checked/);
+  assert.ok((await assess.view('8')).includes('>看評估建議<'));
+  const worry = await assess.view('worry');
+  for (const t of ['你現在對養牠有多擔心？', '1 不擔心', '5 非常擔心']) assert.ok(worry.includes(t), t);
+  assert.ok(!(await assess.view('8')).includes('AI'));
+  pendingAssessment.clear();
+});
+
+test('結果頁：百分比、補救清單、按鈕和提示文字', async () => {
+  const assess = await load('assess');
+  const { pendingAssessment } = await import('../js/logic/assess.js');
+  const { DISCLAIMER } = await import('../js/content.js');
+  pendingAssessment.save({ arrived: false, answers: { budget: 0, backup: 0 }, worry: 3, done: true });
+  const html = await assess.view('result');
+  assert.match(html, /你已經準備好 33%/);
+  assert.match(html, /再做這 1 件事就更安心/);
+  assert.match(html, /規劃每月飼養預算/);
+  assert.match(html, />建立我的終養計畫</);
+  assert.ok(html.includes(DISCLAIMER));
+  pendingAssessment.save({ arrived: false, answers: { backup: 0 }, done: true });
+  assert.match(await assess.view('result'), /準備得很周全/);
+  pendingAssessment.save({ arrived: false, answers: {}, done: true });
+  const empty = await assess.view('result');
+  assert.doesNotMatch(empty, /準備得很周全/);
+  assert.match(empty, /href="#\/assess\/0"/);
+  pendingAssessment.clear();
+});
+
+test('建立檔案畫面照設計稿，加上到家日期和緊急照顧人', async () => {
+  const form = await load('pet-form');
+  S.pets = [];
+  const html = await form.view('new');
+  const order = ['>建立檔案<', '照片', '寵物名稱', '>貓<', '>狗<', '它今年幾歲', '體重', '到家日期', '緊急照顧人（姓名、電話）',
+    '我會陪牠到終老，遇到困難先求助，不丟下牠', '>迎接他<'];
+  const at = order.map((t) => html.indexOf(t));
+  assert.ok(at.every((n, i) => n >= 0 && (i === 0 || n > at[i - 1])), String(at));
+  assert.match(html, /name="adopted_on" type="date" value="\d{4}-\d{2}-\d{2}"/);
+  S.pets = [{ id: 'p' }];
+  assert.ok(!(await form.view('new')).includes('迎接他'));
+  S.pets = [];
 });
 
 test('service worker 預先快取所有模組與樣式', () => {
