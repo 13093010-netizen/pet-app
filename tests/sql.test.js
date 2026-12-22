@@ -38,3 +38,20 @@ for (const fn of ['award_task_points', 'donate_points', 'redeem_cosmetic']) {
     assert.match(header[1], /security\s+definer/i);
   });
 }
+
+test('004: claim_ai_use 用鎖做原子的每日 20 次上限', () => {
+  const fn = read().match(/create\s+or\s+replace\s+function\s+public\.claim_ai_use\s*\(([\s\S]*?)\$\$([\s\S]*?)\$\$/i);
+  assert.ok(fn, '找不到 claim_ai_use');
+  const [, header, body] = fn;
+  assert.match(header, /returns\s+boolean/i);
+  assert.match(header, /security\s+definer/i);
+  assert.match(body, /pg_advisory_xact_lock\(hashtext\(uid::text\)\)/i);
+  assert.match(body, />=\s*20\b/);
+});
+
+test('004: ai_usage 用戶端不能直接寫入', () => {
+  const sql = read();
+  const policies = [...sql.matchAll(/create\s+policy\s+"[^"]*"\s+on\s+(?:public\.)?ai_usage\s+for\s+(\w+)/gi)];
+  assert.deepEqual(policies.map((m) => m[1].toLowerCase()), ['select']);
+  assert.match(sql, /revoke\s+insert,\s*update,\s*delete\s+on\s+public\.ai_usage\s+from\s+anon,\s*authenticated/i);
+});

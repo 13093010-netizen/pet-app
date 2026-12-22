@@ -3,7 +3,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  isOverQuota, MODEL, readReply, startOfTaipeiDay, systemPrompt, TIMEOUT_MS, toRequest,
+  MODEL, readReply, systemPrompt, TIMEOUT_MS, toRequest,
 } from '../_shared/ai.ts';
 import type { Message, Mode } from '../_shared/ai.ts';
 
@@ -60,7 +60,7 @@ async function handle(req: Request) {
   const token = authorization.replace(/^Bearer\s+/i, '');
   if (!token) return rulesOnly('error', 401);
 
-  // 用使用者自己的 JWT 存取資料庫，ai_usage 的 RLS 照常生效
+  // 用使用者自己的 JWT 存取資料庫，claim_ai_use() 只會算到本人的次數
   const supabase = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -72,17 +72,10 @@ async function handle(req: Request) {
   const request = toRequest(await req.json().catch(() => null));
   if (!request) return rulesOnly('error', 400);
 
-  const { count, error: countError } = await supabase
-    .from('ai_usage')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .gte('used_at', startOfTaipeiDay(new Date()));
-  if (countError || count === null) return rulesOnly('error');
-  if (isOverQuota(count)) return rulesOnly('quota');
-
-  // 記不了用量就不呼叫 AI
-  const { error: insertError } = await supabase.from('ai_usage').insert({ user_id: user.id, mode: request.mode });
-  if (insertError) return rulesOnly('error');
+  // 檢查上限和記一筆在資料庫裡一次完成；記不了用量就不呼叫 AI
+  const { data: claimed, error: claimError } = await supabase.rpc('claim_ai_use', { p_mode: request.mode });
+  if (claimError) return rulesOnly('error');
+  if (claimed !== true) return rulesOnly('quota');
 
   return await askClaude(apiKey, request.mode, request.messages);
 }

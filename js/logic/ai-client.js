@@ -1,10 +1,13 @@
-// 呼叫 AI Edge Function。任何失敗都回傳 null，畫面就照規則燈號顯示。
+// 呼叫 AI Edge Function。今天次數用完回傳 { quotaExceeded: true }，其他失敗回傳 null，
+// 兩種情況畫面都照規則燈號顯示。
 // AI 只能把燈號往上調，合併交給 levels.js 的 mergeLevel。
 
 import { AI_ENDPOINT, SUPABASE_KEY } from '../../config.js';
 import { containsBanned } from './safety.js';
 
 const LEVELS = ['green', 'yellow', 'red'];
+
+const QUOTA = Object.freeze({ quotaExceeded: true });
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStrings = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -26,7 +29,8 @@ export function parseAiResult(raw) {
   return { level, reasons, todo, seeVetIf };
 }
 
-// 送出請求並回傳 result；沒有端點、沒登入、逾時、出錯、僅規則都回傳 null
+// 送出請求並回傳 result；次數用完回傳 QUOTA，
+// 沒有端點、沒登入、逾時、出錯、其他僅規則原因都回傳 null
 async function callAi(body, {
   fetchImpl = globalThis.fetch, endpoint = AI_ENDPOINT, token, timeoutMs = 8000,
 } = {}) {
@@ -49,6 +53,7 @@ async function callAi(body, {
     });
     if (!res.ok) return null;
     const data = await res.json();
+    if (data?.rulesOnly) return data.reason === 'quota' ? QUOTA : null;
     return data?.result ?? null;
   })();
   try {
@@ -60,12 +65,22 @@ async function callAi(body, {
   }
 }
 
+/**
+ * 請 AI 評估這次的狀況。
+ * @returns {Promise<{level, reasons, todo, seeVetIf} | {quotaExceeded: true} | null>}
+ */
 export async function aiTriage(payload, opts) {
-  return parseAiResult(await callAi({ ...payload, mode: 'triage' }, opts));
+  const result = await callAi({ ...payload, mode: 'triage' }, opts);
+  return result === QUOTA ? { quotaExceeded: true } : parseAiResult(result);
 }
 
+/**
+ * 照護聊天。
+ * @returns {Promise<{text: string} | {refused: true} | {quotaExceeded: true} | null>}
+ */
 export async function aiChat(messages, opts) {
   const result = await callAi({ mode: 'chat', messages }, opts);
+  if (result === QUOTA) return { quotaExceeded: true };
   if (result?.refused === true) return { refused: true };
   const text = result?.text;
   if (typeof text !== 'string' || !text.trim() || containsBanned(text)) return null;

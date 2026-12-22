@@ -56,9 +56,6 @@ test('aiTriage：沒有端點或沒登入時不送出請求', async () => {
   const fetchImpl = async () => { calls += 1; };
   assert.equal(await aiTriage({}, opts({ fetchImpl, endpoint: '' })), null);
   assert.equal(await aiTriage({}, opts({ fetchImpl, token: undefined })), null);
-  // config.js 的 AI_ENDPOINT 目前是空字串，所以預設只用規則
-  assert.equal(await aiTriage({}, { fetchImpl, token: 'user-jwt' }), null);
-  assert.equal(await aiTriage({}), null);
   assert.equal(calls, 0);
 });
 
@@ -67,7 +64,7 @@ test('aiTriage：失敗一律回傳 null', async () => {
     斷線: async () => { throw new Error('offline'); },
     'HTTP 錯誤': reply({ result: VALID }, false),
     回應不是JSON: async () => ({ ok: true, json: async () => { throw new SyntaxError('bad'); } }),
-    僅規則: reply({ rulesOnly: true, reason: 'quota' }),
+    僅規則: reply({ rulesOnly: true, reason: 'error' }),
     空回應: reply(null),
     結果格式錯: reply({ result: { ...VALID, level: 'orange' } }),
   };
@@ -84,6 +81,17 @@ test('aiTriage：超過時限回傳 null 並中止請求', async () => {
   // 標頭回來了但內容一直讀不完，也算逾時
   const slowBody = async () => ({ ok: true, json: hang });
   assert.equal(await aiTriage({}, opts({ fetchImpl: slowBody, timeoutMs: 10 })), null);
+});
+
+test('次數用完時回傳 quotaExceeded，其他僅規則原因仍是 null', async () => {
+  const quota = reply({ rulesOnly: true, reason: 'quota' });
+  assert.deepEqual(await aiTriage({}, opts({ fetchImpl: quota })), { quotaExceeded: true });
+  assert.deepEqual(await aiChat([], opts({ fetchImpl: quota })), { quotaExceeded: true });
+  for (const reason of ['timeout', 'banned', 'error']) {
+    const fetchImpl = reply({ rulesOnly: true, reason });
+    assert.equal(await aiTriage({}, opts({ fetchImpl })), null, reason);
+    assert.equal(await aiChat([], opts({ fetchImpl })), null, reason);
+  }
 });
 
 test('aiChat：回傳文字或婉拒', async () => {

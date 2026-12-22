@@ -1,4 +1,5 @@
-// triage-ai 用的純函式：提示詞、輸入檢查、用量判斷、解析模型回覆。不做任何 I/O。
+// triage-ai 用的純函式：提示詞、輸入檢查、解析模型回覆。不做任何 I/O。
+// 每日用量上限在資料庫的 claim_ai_use()（supabase/004_competition_v2.sql）。
 
 export type Mode = 'triage' | 'chat';
 export type Message = { role: 'user' | 'assistant'; content: string };
@@ -6,7 +7,6 @@ export type Triage = { level: string; reasons: string[]; todo: string[]; see_vet
 export type Chat = { text: string } | { refused: true };
 
 export const MODEL = 'claude-haiku-4-5';
-export const DAILY_LIMIT = 20;
 export const TIMEOUT_MS = 8000;
 
 // 下面兩份資料抄自 js/logic/safety.js 與 js/content.js，tests/ai-client.test.js 會比對
@@ -87,15 +87,6 @@ export function toRequest(body: unknown): { mode: Mode; messages: Message[] } | 
   }
   return null;
 }
-
-// 台灣時間今天 0 點（UTC+8，沒有日光節約時間）
-export function startOfTaipeiDay(now: Date): string {
-  const offset = 8 * 60 * 60 * 1000;
-  const local = now.getTime() + offset;
-  return new Date(local - (local % (24 * 60 * 60 * 1000)) - offset).toISOString();
-}
-
-export const isOverQuota = (usedToday: number): boolean => usedToday >= DAILY_LIMIT;
 
 // 只容許整段包在 ``` 裡；JSON 前後有其他文字就視為沒有結果
 function parseJson(text: string): unknown {

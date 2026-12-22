@@ -133,15 +133,13 @@ create policy "own consents" on public.consents
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
--- ai_usage 只能讀和新增，不能改、不能刪（避免重置次數）
+-- ai_usage 只能讀；寫入一律走 claim_ai_use()（避免繞過每日上限或重置次數）
 drop policy if exists "read own ai usage" on public.ai_usage;
 create policy "read own ai usage" on public.ai_usage
   for select to authenticated
   using (user_id = (select auth.uid()));
 drop policy if exists "add own ai usage" on public.ai_usage;
-create policy "add own ai usage" on public.ai_usage
-  for insert to authenticated
-  with check (user_id = (select auth.uid()));
+revoke insert, update, delete on public.ai_usage from anon, authenticated;
 
 -- 點數帳本只能讀；加點和扣點一律走下面的函式
 drop policy if exists "add own points" on public.points_ledger;
@@ -262,6 +260,36 @@ begin
 end;
 $$;
 
+-- 使用一次 AI：今天（台灣時間）不到 20 次就記一筆並回傳 true，否則回傳 false
+create or replace function public.claim_ai_use(p_mode text default 'triage')
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid  uuid := auth.uid();
+  used bigint;
+begin
+  if uid is null then
+    raise exception 'not signed in';
+  end if;
+
+  -- 同一個人同時送出多次時排隊，計數和新增才不會被插隊
+  perform pg_advisory_xact_lock(hashtext(uid::text));
+
+  select count(*) into used from public.ai_usage
+    where user_id = uid
+      and used_at >= date_trunc('day', now() at time zone 'Asia/Taipei') at time zone 'Asia/Taipei';
+  if used >= 20 then
+    return false;
+  end if;
+
+  insert into public.ai_usage (user_id, mode) values (uid, p_mode);
+  return true;
+end;
+$$;
+
 -- 成效統計：每個測量日的平均分數與人數；不滿 5 位填答者的日子不回傳
 drop function if exists public.mood_stats();
 create function public.mood_stats()
@@ -283,9 +311,11 @@ revoke all on function public.award_task_points(uuid, int, int) from public, ano
 revoke all on function public.redeem_cosmetic(text, int) from public, anon;
 revoke all on function public.donate_points(int) from public, anon;
 revoke all on function public.mood_stats() from public, anon;
+revoke all on function public.claim_ai_use(text) from public, anon;
 grant execute on function public.award_task_points(uuid, int, int) to authenticated;
 grant execute on function public.redeem_cosmetic(text, int) to authenticated;
 grant execute on function public.donate_points(int) to authenticated;
 grant execute on function public.mood_stats() to authenticated;
+grant execute on function public.claim_ai_use(text) to authenticated;
 
 notify pgrst, 'reload schema';
