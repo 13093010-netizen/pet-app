@@ -167,3 +167,22 @@ test('撐不下去：六種困擾，最後一步是負責任送養', async () =>
     assert.ok(html.lastIndexOf(s.resources.at(-1)) < html.indexOf(REHOME_STEPS[0]));
   }
 });
+
+test('緊急狀況不呼叫 AI；一般狀況才呼叫', async () => {
+  const help = await load('help');
+  S.pet = null;
+  let calls = 0;
+  const triageAi = async () => { calls += 1; return null; };
+  const answers = { duration: 'today', energy: '很好' };
+  for (const description of ['我家貓一直嘔吐怎麼辦', '貓咪不尿尿', '抽搐', '呼吸困難', '吃了老鼠藥']) {
+    const r = await help.assess('其他', answers, description, { triageAi });
+    assert.equal(r.card.level, 'red', description);
+    assert.equal(r.card.source, 'emergency', description);
+  }
+  const picked = await help.assess('生病', { sign: '蹲很久尿不出來', duration: 'today', energy: '普通' }, '', { triageAi });
+  assert.equal(picked.card.source, 'emergency');
+  assert.equal(calls, 0);
+  const mild = await help.assess('其他', answers, '吐了一次精神很好', { triageAi });
+  assert.notEqual(mild.card.source, 'emergency');
+  assert.equal(calls, 1);
+});

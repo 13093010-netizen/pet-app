@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { followupsFor, matchSymptoms, ruleCheck } from '../js/logic/followup.js';
+import { askGroups } from '../js/content.js';
+import { mergeLevel } from '../js/logic/levels.js';
+import { followupsFor, matchSymptoms, textToSymptoms, ruleCheck } from '../js/logic/followup.js';
 
 const today = '2026-12-22';
 const cat = { species: 'cat', adopted_on: '2026-12-10', birthday: '2024-01-01' };
@@ -59,4 +61,30 @@ test('紀錄顯示的變化只會把燈號往上拉', () => {
   assert.equal(r.ruleLevel, 'red');
   assert.ok(r.reasons.some((s) => s.includes('尿塊')));
   assert.equal(check({ description: '怪怪的', logs }).ruleLevel, 'red');
+});
+
+test('描述有認不得的部分', () => {
+  for (const species of ['cat', 'dog']) {
+    for (const item of askGroups(species).flatMap((g) => g.items)) {
+      assert.equal(textToSymptoms(item, species).unmatched, false, item);
+    }
+  }
+  assert.deepEqual(textToSymptoms('我家貓今天有點打噴嚏，怎麼辦？'), { symptoms: ['打噴嚏'], unmatched: false });
+  assert.deepEqual(textToSymptoms('打噴嚏，眼睛腫'), { symptoms: ['打噴嚏'], unmatched: true });
+  assert.equal(textToSymptoms('沒有打噴嚏').unmatched, true);
+});
+
+test('輕微症狀旁邊有認不得的內容：黃燈', () => {
+  const mixed = ['打噴嚏，眼睛腫', '打噴嚏，嘴唇有點白', '吐了，站不穩一直倒', '有點軟便，一直流口水', '一直叫，肚子很脹',
+    '一直叫，可是尿很少', '一直躲起來，後腳拖著走'];
+  for (const description of mixed) {
+    const r = check({ description });
+    assert.equal(mergeLevel(r.ruleLevel, null), 'yellow', description);
+  }
+  const answered = check({ category: '生病', answers: { sign: '打噴嚏', duration: 'today', energy: '很好' }, description: '眼睛腫' });
+  assert.equal(answered.ruleLevel, null);
+  assert.equal(check({ description: '打噴嚏' }).ruleLevel, 'green');
+  // 認不得的內容不會把原本的紅燈拉低
+  assert.equal(check({ category: '吃飯', answers: { eating: '不吃', duration: '2d+' }, description: '眼睛腫' }).ruleLevel, 'red');
+  assert.equal(check({ description: '貓咪不尿尿' }).ruleLevel, 'red');
 });

@@ -4,7 +4,7 @@ import { shell, topbar, disclaimer, pointsBadge, toast, go } from '../ui.js';
 import { COST_GROUPS, COST_SOURCES, COST_ASOF } from '../content.js';
 import { followupsFor, ruleCheck } from '../logic/followup.js';
 import { buildCard, LIGHTS } from '../logic/result.js';
-import { EMERGENCY, emergencyResult } from '../logic/emergency.js';
+import { EMERGENCY, emergencyResult, detectEmergency } from '../logic/emergency.js';
 import { COST_NOTE } from '../logic/safety.js';
 import { aiTriage } from '../logic/ai-client.js';
 import { ageMonths } from '../rules.js';
@@ -105,14 +105,38 @@ function recentLogs(today, ms) {
   return Promise.race([load, new Promise((done) => setTimeout(() => done([]), ms))]);
 }
 
-async function assess(category, answers, description) {
+const labelAnswers = (category, answers) => followupsFor(category, S.pet)
+  .map((f) => ({ q: f.q, a: f.opts.find(([v]) => v === answers[f.key])?.[1] }))
+  .filter(({ a }) => a);
+
+const emergencyData = (key, description, answers = []) => ({
+  petId: S.pet?.id, card: emergencyResult(key, S.pet?.species), category: '緊急狀況', description,
+  answers, symptoms: [], duration: 'today', logs: [],
+});
+
+// 描述或選到的答案是緊急狀況就回傳紅燈資料。不讀資料、不問 AI
+function findEmergency(category, answers, description) {
+  const labelled = labelAnswers(category, answers);
+  const key = [description, ...labelled.map(({ a }) => a)].map(detectEmergency).find(Boolean);
+  return key ? emergencyData(key, description, labelled) : null;
+}
+
+function showResult(data) {
+  flow.result = data;
+  flow.description = '';
+  go('#/help/result');
+}
+
+export async function assess(category, answers, description, { triageAi = aiTriage } = {}) {
+  const emergency = findEmergency(category, answers, description);
+  if (emergency) return emergency;
   const started = Date.now();
   const today = todayISO();
   const pet = S.pet;
   const logs = await recentLogs(today, 3000);
   const rule = ruleCheck({ category, answers, description, pet, logs, today });
-  const labelled = followupsFor(category, pet).map((f) => ({ q: f.q, a: f.opts.find(([v]) => v === answers[f.key])?.[1] }));
-  const ai = await aiTriage({
+  const labelled = labelAnswers(category, answers);
+  const ai = await triageAi({
     category,
     description,
     answers: labelled,
@@ -136,23 +160,27 @@ async function assess(category, answers, description) {
 
 function bindAsk(root, category) {
   const form = root.querySelector('#ask');
+  const chosen = () => Object.fromEntries([...form.querySelectorAll('input:checked')].map((i) => [i.name, i.value]));
+  // 選到緊急的答案，不等其他題
+  form.addEventListener('change', (e) => {
+    if (e.target.type !== 'radio') return;
+    const emergency = findEmergency(category, chosen(), '');
+    if (emergency) showResult({ ...emergency, description: form.elements.description.value.trim() });
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const answers = {};
-    for (const f of followupsFor(category, S.pet)) {
-      const picked = form.querySelector(`input[name="${f.key}"]:checked`);
-      if (!picked) return toast('每一題都選一個答案');
-      answers[f.key] = picked.value;
-    }
+    const answers = chosen();
     const description = form.elements.description.value.trim();
+    // 先看緊急狀況，沒答完也一樣
+    const emergency = findEmergency(category, answers, description);
+    if (emergency) return showResult(emergency);
+    if (followupsFor(category, S.pet).some((f) => !(f.key in answers))) return toast('每一題都選一個答案');
     const from = location.hash;
     root.querySelector('main').innerHTML = '<div class="center-fill"><div class="ask__wait" role="status"><div class="spinner"></div><p>正在整理建議…</p></div></div>';
     window.scrollTo(0, 0);
     const done = await assess(category, answers, description);
     if (location.hash !== from) return; // 等待時已經換到別的畫面
-    flow.result = done;
-    flow.description = '';
-    go('#/help/result');
+    showResult(done);
   });
 }
 
@@ -179,6 +207,8 @@ async function showHistory(box) {
 }
 
 function describe(text) {
+  const emergency = findEmergency('其他', {}, text);
+  if (emergency) return showResult(emergency);
   flow.description = text.slice(0, 500);
   go('#/help/ask/其他');
 }
@@ -238,11 +268,7 @@ function bindHome(root) {
   // 緊急狀況：不讀資料、不問 AI、不連網
   root.querySelectorAll('[data-sos]').forEach((button) => button.addEventListener('click', () => {
     const { key, label } = EMERGENCY.find((e) => e.key === button.dataset.sos);
-    flow.result = {
-      petId: S.pet?.id, card: emergencyResult(key), category: '緊急狀況', description: label,
-      answers: [], symptoms: [], duration: 'today', logs: [],
-    };
-    go('#/help/result');
+    showResult(emergencyData(key, label));
   }));
   const history = root.querySelector('#history');
   history.addEventListener('click', () => {
