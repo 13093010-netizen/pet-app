@@ -4,3 +4,7 @@
 
 export const SUPABASE_URL = 'https://qrgfnsiptdvynistjjqt.supabase.co';
 export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFyZ2Zuc2lwdGR2eW5pc3RqanF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMzkzMzQsImV4cCI6MjEwOTcxNTMzNH0.xUxFOLLs7YxdJcXGZnf6Y1Pz2n8X5y9o-G7jLS_M8AI';
+
+// AI Edge Function 的網址（部署後填 https://<專案代碼>.supabase.co/functions/v1/triage-ai）。
+// 留空代表只用規則判斷。AI 服務的金鑰只放在 Supabase secret，不要寫在這裡。
+export const AI_ENDPOINT = '';
