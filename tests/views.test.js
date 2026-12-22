@@ -116,7 +116,7 @@ test('求助首頁：照設計稿，加緊急狀況和撐不下去', async () =>
   const help = await load('help');
   const typed = await help.view();
   for (const t of ['有什麼想問的？', '常見問題', '>吃飯<', '>生病<', '>行為<', '>就醫費用<', '之前的建議', '緊急狀況', '我有點撐不下去了',
-    '抽搐', '呼吸困難', '誤食', '貓咪不尿尿', '持續嘔吐']) assert.ok(typed.includes(t), t);
+    '抽搐', '呼吸困難', '誤食', '貓咪不尿尿', '持續嘔吐', '其他危急狀況']) assert.ok(typed.includes(t), t);
   assert.doesNotMatch(typed, /id="mic"/);
   assert.match(typed, /<textarea/);
   globalThis.webkitSpeechRecognition = class {};

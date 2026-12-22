@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { askGroups } from '../js/content.js';
+import { containsBanned } from '../js/logic/safety.js';
 import { followupsFor } from '../js/logic/followup.js';
 import { EMERGENCY, emergencyResult, detectEmergency } from '../js/logic/emergency.js';
 
@@ -10,6 +12,7 @@ test('緊急清單的項目固定', () => {
     { key: 'ingestion', label: '誤食' },
     { key: 'cat_no_urine', label: '貓咪不尿尿' },
     { key: 'vomiting', label: '持續嘔吐' },
+    { key: 'critical', label: '其他危急狀況' },
   ]);
 });
 
@@ -54,7 +57,7 @@ test('緊急按鈕上的字打出來也算', () => {
 });
 
 test('其他危急字眼、空格和標點', () => {
-  for (const text of ['昏迷了', '叫不醒', '站不起來', '大量出血']) assert.equal(detectEmergency(text), 'other', text);
+  for (const text of ['昏迷了', '叫不醒', '站不起來', '大量出血']) assert.equal(detectEmergency(text), 'critical', text);
   assert.equal(detectEmergency('吐血'), 'vomiting');
   assert.equal(detectEmergency('一直 嘔吐'), 'vomiting');
   assert.equal(detectEmergency('巧克力被牠吃掉了'), 'ingestion');
@@ -74,7 +77,7 @@ const MORE = {
     '吸不到氣', '張著嘴巴喘', '喘不上氣', '舌頭發白', '牙齦發青'],
   vomiting: ['吐個沒完', '吐了5次', '吐了五次', '吐了又吐', '嘔吐不止', '吐出白沫', '吐了好多血', '瘋狂嘔吐'],
   seizure: ['抽慉', '一直抽', '全身抽個不停', '四肢僵直', '突然癱倒抖個不停'],
-  other: ['昏倒', '暈倒', '沒有意識', '失去意識', '突然倒地', '沒有反應'],
+  critical: ['昏倒', '暈倒', '沒有意識', '失去意識', '突然倒地', '沒有反應'],
   ingestion: ['喝了漂白水', '舔到清潔劑', '吞了一顆電池', '啃了乾燥劑', '喝到農藥', '漂白水被牠喝掉了'],
 };
 
@@ -95,6 +98,52 @@ test('吐一兩次、追問的選項和一般症狀不算緊急', () => {
       }
     }
   }
+});
+
+// 第二次複查漏掉的說法，全部列進來
+const REREVIEW = {
+  seizure: ['全身一直發抖停不下來', '四肢一直划水', '突然倒下腳一直踢', '身體抖個不停還流口水', '牠在抽', '抽了好幾分鐘',
+    '全身抖動眼睛翻白', '羊癲瘋發作', '身體一抽一抽的', '突然全身繃緊倒在地上', '羊癲瘋', '癲癇發作'],
+  breathing: ['呼吸很用力', '呼吸聲很大像快窒息', '好像噎到了喘不了氣', '肚子起伏很大一直大口吸氣', '沒在呼吸了', '嘴巴開開的在喘',
+    '呼吸很快', '上氣不接下氣', '呼吸變得好淺好快', '開口呼吸', '窒息了', '噎住了', '沒有呼吸', '呼吸急促', '卡住喉嚨', '喉嚨卡住了'],
+  ingestion: ['誤喝洗碗精', '吃了一顆普拿疼', '把襪子吞進去了', '偷喝咖啡', '吃到有毒的植物', '把橡皮筋吃下去了', '嚼了香菸',
+    '喝到清潔劑', '誤喝漂白水', '喝到消毒水'],
+  cat_no_urine: ['兩天沒上廁所小號', '尿尿只滴幾滴', '一直去廁所卻什麼都沒有', '小便困難', '排尿困難', '尿道塞住了', '尿尿有困難'],
+  vomiting: ['從早上吐到現在', '一天吐了十幾次', '一直乾嘔', '吃什麼吐什麼', '連續吐了三天', '吐了三四次', '喝水也吐', '上吐下瀉',
+    '一直作嘔', '今天已經吐第五次了', '吐了十幾次', '吐了第五次', '吐了三次', '吐了十次', '吐了幾次', '吐了大概四五次', '吐了兩三次',
+    '吐了二十次', '今天第三次吐了', '吐了很多次'],
+  critical: ['昏過去了', '癱軟不動', '叫牠都沒回應', '流了好多血', '血流不止', '被車撞了', '從樓上摔下來', '中暑了', '沒有心跳', '休克了',
+    '大量出血', '從高處摔落', '燙傷', '熱衰竭', '失去意識', '叫不醒', '昏倒', '昏迷'],
+};
+
+test('第二次複查的說法', () => {
+  const missed = [];
+  for (const [key, list] of Object.entries(REREVIEW)) {
+    for (const phrase of list) {
+      const got = detectEmergency(`我家貓${phrase}怎麼辦`);
+      if (got !== key) missed.push(`${phrase}: ${got}`);
+    }
+  }
+  assert.deepEqual(missed, []);
+});
+
+test('一兩次和一般症狀仍然不算緊急', () => {
+  for (const text of ['吐了一次', '吐了兩次', '吐了一兩次', '吐了2次', '第一次吐了', '打噴嚏，眼睛腫', '一直叫，可是尿很少', '有點軟便，一直流口水']) {
+    assert.equal(detectEmergency(text), null, text);
+  }
+  for (const species of ['cat', 'dog']) {
+    for (const item of askGroups(species).flatMap((g) => g.items)) {
+      if (item !== '蹲很久尿不出來') assert.equal(detectEmergency(item), null, item);
+    }
+  }
+});
+
+test('其他危急狀況的結果卡', () => {
+  const card = emergencyResult('critical');
+  assert.equal(card.level, 'red');
+  assert.match(card.todo[0], /24 小時/);
+  assert.ok(card.todo.length >= 4);
+  assert.equal(containsBanned([...card.reasons, ...card.todo].join('')), false);
 });
 
 test('狗尿不出來的原因不寫貓咪', () => {
