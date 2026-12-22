@@ -128,6 +128,10 @@ export async function deleteReminder(id) {
   return check(await sb.from('reminders').delete().eq('id', id));
 }
 
+export async function savePushSubscription(row) {
+  return check(await sb.from('push_subscriptions').upsert(row, { onConflict: 'user_id,endpoint' }));
+}
+
 // 新寵物的預設提醒：依餵食計畫排餐，加上清貓砂或散步、每月驅蟲
 export async function seedReminders(pet, today, plan) {
   const meals = plan ? plan.meals : [{ time: '08:00', g: null }, { time: '19:00', g: null }];

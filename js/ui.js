@@ -46,6 +46,26 @@ export function petAvatar(pet, size = 54) {
   return `<span class="avatar" style="width:${Number(size)}px;height:${Number(size)}px">${CAT_HEAD}${img}</span>`;
 }
 
+// iPhone 安裝教學：浮在畫面上，按過「知道了」就不再出現
+export function installCardHtml() {
+  return `<aside class="card install" role="dialog" aria-labelledby="install-title">
+    <h2 class="card-title" id="install-title">iPhone 要先「加入主畫面」才能收到提醒</h2>
+    <ol>
+      <li>用 Safari 打開這個網頁</li>
+      <li>按下方的「分享」按鈕</li>
+      <li>選「加入主畫面」，再按「新增」</li>
+      <li>從主畫面的 FurEver 圖示打開，再登入一次</li>
+    </ol>
+    <button type="button" class="btn btn--primary">知道了</button>
+  </aside>`;
+}
+
+export function showInstallGuide(onClose) {
+  document.body.insertAdjacentHTML('beforeend', installCardHtml());
+  const card = document.querySelector('.install');
+  card.querySelector('button').addEventListener('click', () => { card.remove(); onClose(); });
+}
+
 export function render(html) {
   document.getElementById('app').innerHTML = html;
   window.scrollTo(0, 0);

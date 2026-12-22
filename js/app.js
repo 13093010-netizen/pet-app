@@ -5,9 +5,12 @@
 import * as db from './db.js';
 import { parseRoute, guard } from './logic/route.js';
 import { S, setPets, clearUser } from './state.js';
-import { shell, topbar, disclaimer, toast, render, go, pointsBadge, flushToast } from './ui.js';
+import { shell, topbar, disclaimer, toast, render, go, pointsBadge, flushToast, showInstallGuide } from './ui.js';
+import { needsInstallGuide } from './logic/install.js';
+import { unsubscribePush } from './push.js';
+import * as reminders from './views/reminders.js';
 import { errText } from './errors.js';
-import { esc, todayISO } from './util.js';
+import { esc, todayISO, store } from './util.js';
 import { carryOver } from './logic/assess.js';
 import * as splash from './views/splash.js';
 import * as start from './views/start.js';
@@ -27,7 +30,7 @@ import * as records from './views/records.js';
 
 export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
-const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records };
+const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records, reminders };
 const SPLASH_MS = 1200;
 
 export async function loadPets(preferId) {
@@ -84,6 +87,7 @@ function onSession(session) {
     }, 0);
   } else if (!session && was) {
     clearUser();
+    unsubscribePush();
     go('#/auth');
   }
 }
@@ -111,6 +115,14 @@ async function boot() {
   db.onAuthChange(onSession);
   window.addEventListener('hashchange', () => route());
   route(true);
+  guideInstall();
+}
+
+function guideInstall() {
+  const standalone = navigator.standalone === true || Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+  if (needsInstallGuide({ ua: navigator.userAgent, standalone }) && !store('installGuide')) {
+    showInstallGuide(() => store('installGuide', 'seen'));
+  }
 }
 
 boot();

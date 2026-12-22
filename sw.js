@@ -1,6 +1,6 @@
 // Service worker：讓 App 可以加到主畫面，網路不穩時也能打開畫面
 // 修改 App 檔案後，把版本號 +1，手機才會拿到新版
-const VERSION = 'v16';
+const VERSION = 'v17';
 const SHELL = [
   './',
   './index.html',
@@ -21,14 +21,17 @@ const SHELL = [
   './js/logic/chat.js',
   './js/logic/emergency.js',
   './js/logic/followup.js',
+  './js/logic/install.js',
   './js/logic/journey.js',
   './js/logic/levels.js',
   './js/logic/observe.js',
   './js/logic/pet.js',
   './js/logic/photo.js',
+  './js/logic/reminders.js',
   './js/logic/result.js',
   './js/logic/route.js',
   './js/logic/safety.js',
+  './js/push.js',
   './js/rules.js',
   './js/state.js',
   './js/ui.js',
@@ -42,6 +45,7 @@ const SHELL = [
   './js/views/pet-form.js',
   './js/views/record.js',
   './js/views/records.js',
+  './js/views/reminders.js',
   './js/views/result.js',
   './js/views/review.js',
   './js/views/settings.js',
@@ -51,6 +55,8 @@ const SHELL = [
   './js/views/struggle.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
@@ -79,4 +85,28 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html'))),
   );
+});
+
+// ---------- 推播提醒 ----------
+self.addEventListener('push', (e) => {
+  let data = {};
+  try { data = e.data?.json() ?? {}; } catch { /* 內容壞掉也要顯示通知 */ }
+  e.waitUntil(self.registration.showNotification(data.title || 'FurEver 毛孩安心指南', {
+    body: data.body || '提醒時間到了',
+    icon: './icons/icon-192.png',
+    tag: data.tag,
+    data: { url: data.url || './#/home' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || './#/home', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windows.find((w) => w.url.startsWith(self.registration.scope));
+    if (!open) return self.clients.openWindow(url);
+    await open.focus();
+    return open.navigate?.(url).catch(() => {});
+  })());
 });

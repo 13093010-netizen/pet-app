@@ -234,6 +234,7 @@ a.btn { flex-shrink: 0; }
 .due { display: flex; flex-direction: column; gap: var(--space-3); }
 .due li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--cream); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .due li.is-done span { text-decoration: line-through; color: var(--muted); }
+.home__manage { display: flex; justify-content: center; align-items: center; min-height: 44px; margin-top: var(--space-3); border-radius: var(--radius-pill); background: var(--cream); font-size: var(--fs-sm); font-weight: 700; }
 .avatar { position: relative; display: block; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: var(--pink-100); }
 .avatar svg, .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
@@ -335,3 +336,16 @@ a.btn { flex-shrink: 0; }
 .album img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
 .album-add { cursor: pointer; }
 .album-add:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- 提醒設定、安裝教學 ---------- */
+.remind__group, .remind__form { display: flex; flex-direction: column; gap: var(--space-3); }
+.remind__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.remind { overflow-wrap: anywhere; }
+.remind .chip { padding: 0 var(--space-3); font-size: var(--fs-sm); }
+.remind.is-off b, .remind.is-off .hint { opacity: .55; }
+.remind a.chip, .head-row a.chip { display: inline-flex; align-items: center; }
+.remind__alarm { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; font-size: var(--fs-sm); }
+.remind__alarm input { width: 20px; height: 20px; accent-color: var(--pink-400); }
+.install { position: fixed; z-index: 40; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--nav-height) + var(--space-3)); margin: 0 auto; width: min(360px, calc(100% - 32px)); box-shadow: 0 4px 24px var(--scrim); }
+.install ol { margin: 0; padding-left: var(--space-5); font-size: var(--fs-sm); line-height: 1.8; }
+.install .btn { min-height: 48px; font-size: var(--fs-md); }

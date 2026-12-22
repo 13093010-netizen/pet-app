@@ -1,9 +1,9 @@
 {
-  "name": "毛孩安心指南",
-  "short_name": "毛孩安心",
+  "name": "FurEver 毛孩安心指南",
+  "short_name": "FurEver",
   "description": "陪新手飼主度過最需要幫忙的前 90 天",
   "lang": "zh-Hant",
-  "start_url": "./#/home",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FFF6E7",

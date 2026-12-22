@@ -66,6 +66,7 @@ export function homeHtml({ pet, journey, points, done = [], reminders = [], toda
         <ul class="tasks">${tasks.map((t, i) => taskRow(t, i, done.includes(i))).join('')}</ul>`
     : `<h2>日常模式</h2><p class="home__note">陪伴期的任務都走完了，紀錄、回顧和求助照常可以用。</p>`}
       ${reminders.length ? `<h2>今天的提醒</h2><ul class="due">${reminders.map((r) => reminderRow(r, today)).join('')}</ul>` : ''}
+      <a class="home__manage" href="#/reminders">管理提醒</a>
     </section>
   </div>`, 'home', { bleed: true });
 }
