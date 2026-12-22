@@ -10,6 +10,7 @@ import {
   COST_GROUPS, COST_ASOF, COST_SOURCES, costPresets, EXPENSE_CATS,
   askGroups, DURATIONS, STOOL, ENERGY, KINDS, shopList,
 } from './content.js';
+import { scoreAssessment } from './logic/assess.js';
 import { todayISO, addDays, daysBetween, weekStart, fmtDate, weekdayShort, ageText, esc, store } from './util.js';
 
 const APP_NAME = '毛孩安心指南';
@@ -1134,7 +1135,7 @@ async function viewReadiness() {
   const back = S.pets.length ? '#/pet' : '#/welcome';
   render(shell(`
     ${topbar('飼養準備度評估', back)}
-    <section class="card card--sage"><p style="font-size:14px;line-height:1.6">6 個問題，幫你找出養之前要先準備好的地方。沒有標準答案，誠實回答最有用。</p></section>
+    <section class="card card--sage"><p style="font-size:14px;line-height:1.6">${READINESS_QUESTIONS.length} 個問題，幫你找出養之前要先準備好的地方。沒有標準答案，誠實回答最有用。</p></section>
     <form id="ready-form" class="stack">
       ${READINESS_QUESTIONS.map((q, qi) => `
         <fieldset class="card"><legend style="font-size:15px;color:var(--color-ink)">${qi + 1}. ${q.q}</legend>
@@ -1145,16 +1146,15 @@ async function viewReadiness() {
     e.preventDefault();
     const f = new FormData(e.target);
     const answers = {};
-    let score = 0;
-    const gaps = [];
+    const picked = {};
     for (const q of READINESS_QUESTIONS) {
       const v = f.get(q.key);
       if (v === null) return toast('還有題目沒回答', true);
-      const [text, pts] = q.opts[Number(v)];
-      answers[q.key] = text;
-      score += pts;
-      if (pts < Math.max(...q.opts.map((o) => o[1])) * 0.6) gaps.push(q.gap);
+      picked[q.key] = Number(v);
+      answers[q.key] = q.opts[picked[q.key]][0];
     }
+    const { percent: score, fixes } = scoreAssessment(picked);
+    const gaps = fixes.map((x) => x.text);
     try { await db.saveReadiness(answers, score); } catch (err) { toast(errText(err), true); }
     const level = score >= 80 ? ['準備得很好', 'sage'] : score >= 55 ? ['大致準備好了，還有幾件事要補強', 'peach'] : ['建議再多準備一些再決定', 'peach'];
     render(shell(`

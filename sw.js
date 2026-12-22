@@ -1,6 +1,6 @@
 // Service worker：讓 App 可以加到主畫面，網路不穩時也能打開畫面
 // 修改 App 檔案後，把版本號 +1，手機才會拿到新版
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const SHELL = [
   './js/db.js',
   './js/rules.js',
   './js/content.js',
+  './js/logic/assess.js',
   './js/util.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
