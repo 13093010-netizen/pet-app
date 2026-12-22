@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BANNED } from '../js/logic/safety.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const BANNED = ['診斷', '確診', '沒事', '不用看醫生'];
 const BRANDS = ['Royal Canin', '皇家', '希爾思', "Hill's", '渴望', 'Orijen'];
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true })
@@ -20,15 +20,17 @@ const stripComments = (s) => s
   .replace(/^\s*\/\*[\s\S]*?\*\//gm, '')
   .replace(/(^[ \t]*|[;,{}()[\]][ \t]+)\/\/.*$/gm, '$1');
 
-// 第 35 條提示文字是唯一允許出現禁用字的地方
-const stripDisclaimer = (name, s) => (name === join('js', 'content.js')
-  ? s.replace(/export const DISCLAIMER =\s*'[^']*';/, '')
-  : s);
+// 禁用字只能出現在兩處宣告：第 35 條提示文字，以及禁用字清單本身
+const ALLOWED = {
+  [join('js', 'content.js')]: /export const DISCLAIMER =\s*'[^']*';/,
+  [join('js', 'logic', 'safety.js')]: /export const BANNED =\s*\[[^\]]*\];/,
+};
+const stripAllowed = (name, s) => (ALLOWED[name] ? s.replace(ALLOWED[name], '') : s);
 
 test('介面文字沒有禁用字', () => {
   const hits = [];
   for (const { name, text } of FILES) {
-    const copy = stripDisclaimer(name, stripComments(text));
+    const copy = stripAllowed(name, stripComments(text));
     for (const word of BANNED) if (copy.includes(word)) hits.push(`${name}: ${word}`);
   }
   assert.deepEqual(hits, []);
