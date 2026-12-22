@@ -131,6 +131,11 @@ export function triage(symptoms, duration, pet, logs, today) {
   if (has('沒精神') && gi >= 1) up(1, '沒精神又合併吃喝問題');
   if ((has('喝很多水') || has('尿很多')) && long) up(1, '喝多尿多超過兩天');
   if ((has('打噴嚏') || has('一直抓癢')) && long) up(1, '症狀超過兩天沒有好轉');
+  // 貓很會忍痛，這些姿勢和聲音的改變要提早注意
+  if (isCat && has('母雞蹲')) up(1, '貓咪一直母雞蹲，可能是身體不舒服在忍痛');
+  if (isCat && has('叫聲異常')) up(1, '貓咪叫聲和平常不一樣，可能是身體不舒服');
+  // 躲起來也是適應期常見行為，超過今天才升級
+  if (isCat && has('一直躲起來') && started) up(1, '貓咪超過一天一直躲起來，可能是身體不舒服');
   const settling = ['一直躲起來', '一直叫', '飛機耳', '夾尾巴', '吃很少'];
   if (long && symptoms.some((s) => !settling.includes(s) && s !== '打噴嚏' && s !== '一直抓癢') && level === 0) up(1, '症狀超過兩天');
   if (long && day > 21 && symptoms.some((s) => settling.includes(s)) && level === 0) up(1, '已經適應一段時間，行為變化卻持續');
