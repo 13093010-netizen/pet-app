@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePet, birthdayFromAge, createProfile, fitWithin } from '../js/logic/pet.js';
+import { validatePet, birthdayFromAge, createProfile, fitWithin, profileError } from '../js/logic/pet.js';
 import { ageText } from '../js/util.js';
 
 const ok = { name: '小橘', species: 'cat', adopted_on: '2026-12-23', commitments: [true], age: '', weight: '', contact_name: '', contact_phone: '' };
@@ -115,4 +115,15 @@ test('fitWithin：長邊最多 512，不放大', () => {
   assert.deepEqual(fitWithin(3024, 4032, 512), [384, 512]);
   assert.deepEqual(fitWithin(300, 200, 512), [300, 200]);
   assert.deepEqual(fitWithin(5000, 2, 512), [512, 1]);
+});
+
+test('資料表或函式還沒建好時，顯示準備中而不是英文錯誤', () => {
+  for (const code of ['42P01', 'PGRST205', 'PGRST202', '42883']) {
+    const err = { code, message: "Could not find the table 'public.commitments' in the schema cache" };
+    assert.equal(profileError(err), '建立檔案功能準備中，請稍後再試', code);
+  }
+});
+
+test('其他錯誤照原本的訊息', () => {
+  assert.equal(profileError(new Error('Failed to fetch')), '連不上網路，請確認網路後再試');
 });

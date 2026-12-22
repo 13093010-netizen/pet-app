@@ -1,9 +1,9 @@
 // 建立檔案：#/pet/new。一個帳號只有一隻寵物
 import { shell, go, toast, toastAfterNav } from '../ui.js';
 import { COMMITMENTS } from '../content.js';
-import { validatePet, birthdayFromAge, createProfile } from '../logic/pet.js';
+import { validatePet, birthdayFromAge, createProfile, profileError } from '../logic/pet.js';
 import { downscale } from '../logic/photo.js';
-import { errText } from '../errors.js';
+import { isMissing } from '../logic/account.js';
 import { S, setPets } from '../state.js';
 import { todayISO } from '../util.js';
 
@@ -103,8 +103,8 @@ export function bind(root, arg) {
       go('#/start');
     } catch (err) {
       console.error(err);
-      message.textContent = errText(err);
-      toast('建立檔案沒有成功，請再試一次', true);
+      message.textContent = profileError(err);
+      toast(isMissing(err) ? profileError(err) : '建立檔案沒有成功，請再試一次', true);
       button.disabled = false;
     }
   });

@@ -1,6 +1,6 @@
 // Service worker：讓 App 可以加到主畫面，網路不穩時也能打開畫面
 // 修改 App 檔案後，把版本號 +1，手機才會拿到新版
-const VERSION = 'v19';
+const VERSION = 'v20';
 const SHELL = [
   './',
   './index.html',
@@ -60,6 +60,7 @@ const SHELL = [
   './js/views/survey.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
+  './icons/icon-maskable-512.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
 ];

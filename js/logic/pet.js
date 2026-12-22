@@ -1,6 +1,8 @@
 // 建立寵物檔案的檢查和換算
 import { COMMITMENTS } from '../content.js';
 import { addDays } from '../util.js';
+import { errText } from '../errors.js';
+import { isMissing } from './account.js';
 
 const text = (v) => String(v ?? '').trim();
 
@@ -28,6 +30,9 @@ export function validatePet({ name, species, adopted_on, commitments, age, weigh
 export function birthdayFromAge(age, today) {
   return text(age) === '' ? null : addDays(today, -Math.round(Number(text(age)) * 365.25));
 }
+
+// 建檔失敗時給使用者看的訊息。資料庫還沒更新時，重試也沒用，就說準備中
+export const profileError = (err) => (isMissing(err) ? '建立檔案功能準備中，請稍後再試' : errText(err));
 
 // 寵物、承諾、緊急照顧人要嘛全部存好，要嘛不留下寵物。
 // 照片是選填：photo() 回傳縮好的圖，失敗不影響檔案
