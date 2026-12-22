@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { followupsFor } from '../js/logic/followup.js';
 import { EMERGENCY, emergencyResult, detectEmergency } from '../js/logic/emergency.js';
 
 test('緊急清單的項目固定', () => {
@@ -53,7 +54,8 @@ test('緊急按鈕上的字打出來也算', () => {
 });
 
 test('其他危急字眼、空格和標點', () => {
-  for (const text of ['昏迷了', '叫不醒', '站不起來', '大量出血', '吐血']) assert.equal(detectEmergency(text), 'other', text);
+  for (const text of ['昏迷了', '叫不醒', '站不起來', '大量出血']) assert.equal(detectEmergency(text), 'other', text);
+  assert.equal(detectEmergency('吐血'), 'vomiting');
   assert.equal(detectEmergency('一直 嘔吐'), 'vomiting');
   assert.equal(detectEmergency('巧克力被牠吃掉了'), 'ingestion');
 });
@@ -61,6 +63,37 @@ test('其他危急字眼、空格和標點', () => {
 test('不是緊急狀況', () => {
   for (const text of ['吐了一次精神很好', '一直吐舌頭', '打噴嚏', '今天都不吃', '尿很多', '', undefined]) {
     assert.equal(detectEmergency(text), null, String(text));
+  }
+});
+
+// 複查列出的說法，加上每一類至少三個新的變化
+const MORE = {
+  cat_no_urine: ['沒辦法尿尿', '尿不了', '無法排尿', '無法尿尿', '排不出尿', '尿不下來', '尿閉',
+    '不能小便', '一直往砂盆跑', '砂盆蹲很久', '沒辦法好好尿'],
+  breathing: ['呼吸有困難', '呼吸好像很困難', '呼吸不過來', '呼吸不到', '一直喘', '喘不停',
+    '吸不到氣', '張著嘴巴喘', '喘不上氣', '舌頭發白', '牙齦發青'],
+  vomiting: ['吐個沒完', '吐了5次', '吐了五次', '吐了又吐', '嘔吐不止', '吐出白沫', '吐了好多血', '瘋狂嘔吐'],
+  seizure: ['抽慉', '一直抽', '全身抽個不停', '四肢僵直', '突然癱倒抖個不停'],
+  other: ['昏倒', '暈倒', '沒有意識', '失去意識', '突然倒地', '沒有反應'],
+  ingestion: ['喝了漂白水', '舔到清潔劑', '吞了一顆電池', '啃了乾燥劑', '喝到農藥', '漂白水被牠喝掉了'],
+};
+
+test('換個說法也認得', () => {
+  for (const [key, list] of Object.entries(MORE)) {
+    for (const phrase of list) assert.equal(detectEmergency(`我家貓${phrase}怎麼辦`), key, phrase);
+  }
+});
+
+test('吐一兩次、追問的選項和一般症狀不算緊急', () => {
+  for (const text of ['吐了一次精神很好', '吐了兩次', '吐了一下，一直叫', '吃了會吐', '喝很多水', '吃很少', '沒有便便', '一直躲起來', '拉肚子']) {
+    assert.equal(detectEmergency(text), null, text);
+  }
+  for (const species of ['cat', 'dog']) {
+    for (const category of ['吃飯', '生病', '行為', '其他']) {
+      for (const [, label] of followupsFor(category, { species }).flatMap((f) => f.opts)) {
+        assert.equal(detectEmergency(label), label === '蹲很久尿不出來' ? 'cat_no_urine' : null, label);
+      }
+    }
   }
 });
 
