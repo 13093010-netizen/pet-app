@@ -33,7 +33,7 @@ create table if not exists public.daily_tasks_done (
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   pet_id      uuid not null references public.pets (id) on delete cascade,
   day         smallint not null check (day between 1 and 30),
-  idx         smallint not null check (idx >= 0),
+  idx         smallint not null check (idx between 0 and 2),   -- 每天最多 3 個任務
   done_at     timestamptz not null default now(),
   unique (pet_id, day, idx)
 );
@@ -114,14 +114,12 @@ create policy "own emergency contacts" on public.emergency_contacts
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
+-- 完成任務只能讀；寫入一律走 award_task_points()（避免假造任務換點數）
 drop policy if exists "own tasks done" on public.daily_tasks_done;
-create policy "own tasks done" on public.daily_tasks_done
-  for all to authenticated
-  using (user_id = (select auth.uid()))
-  with check (
-    user_id = (select auth.uid())
-    and exists (select 1 from public.pets p where p.id = pet_id and p.owner_id = (select auth.uid()))
-  );
+drop policy if exists "read own tasks done" on public.daily_tasks_done;
+create policy "read own tasks done" on public.daily_tasks_done
+  for select to authenticated
+  using (user_id = (select auth.uid()));
 
 drop policy if exists "own push subscriptions" on public.push_subscriptions;
 create policy "own push subscriptions" on public.push_subscriptions
@@ -135,7 +133,7 @@ create policy "own consents" on public.consents
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
--- ai_usage 與 points_ledger 只能讀和新增，不能改、不能刪（避免重置次數或扣點紀錄）
+-- ai_usage 只能讀和新增，不能改、不能刪（避免重置次數）
 drop policy if exists "read own ai usage" on public.ai_usage;
 create policy "read own ai usage" on public.ai_usage
   for select to authenticated
@@ -145,14 +143,12 @@ create policy "add own ai usage" on public.ai_usage
   for insert to authenticated
   with check (user_id = (select auth.uid()));
 
+-- 點數帳本只能讀；加點和扣點一律走下面的函式
+drop policy if exists "add own points" on public.points_ledger;
 drop policy if exists "read own points" on public.points_ledger;
 create policy "read own points" on public.points_ledger
   for select to authenticated
   using (user_id = (select auth.uid()));
-drop policy if exists "add own points" on public.points_ledger;
-create policy "add own points" on public.points_ledger
-  for insert to authenticated
-  with check (user_id = (select auth.uid()));
 
 -- 捐贈進度：大家都能看，只能透過 donate_points() 寫入（不開任何寫入 policy）
 drop policy if exists "read donation progress" on public.donation_progress;
@@ -163,6 +159,39 @@ create policy "read donation progress" on public.donation_progress
 -- =========================================================
 -- 函式
 -- =========================================================
+
+-- 完成每日任務：記錄任務並加 10 點；同一隻寵物同一天同一項只算一次
+-- 回傳這次加了幾點（10 或 0）
+create or replace function public.award_task_points(p_pet uuid, p_day int, p_idx int)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'not signed in';
+  end if;
+  if not exists (select 1 from public.pets p where p.id = p_pet and p.owner_id = uid) then
+    raise exception 'not your pet';
+  end if;
+  if p_day is null or p_day not between 1 and 30 or p_idx is null or p_idx not between 0 and 2 then
+    raise exception 'invalid task';
+  end if;
+
+  insert into public.daily_tasks_done (user_id, pet_id, day, idx)
+    values (uid, p_pet, p_day, p_idx)
+    on conflict (pet_id, day, idx) do nothing;
+  if not found then
+    return 0;
+  end if;
+
+  insert into public.points_ledger (user_id, delta, reason) values (uid, 10, 'task');
+  return 10;
+end;
+$$;
 
 -- 投入點數：扣自己的點數、加到共同進度，回傳最新的共同進度
 create or replace function public.donate_points(n int)
@@ -199,23 +228,63 @@ begin
 end;
 $$;
 
--- 成效統計：只回傳每個測量日的平均分數，不含任何個人資料
-create or replace function public.mood_stats()
-returns table (day smallint, avg_mood numeric)
+-- 兌換外觀：點數夠才扣，回傳剩下的點數
+create or replace function public.redeem_cosmetic(item text, cost int)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid     uuid := auth.uid();
+  balance bigint;
+begin
+  if uid is null then
+    raise exception 'not signed in';
+  end if;
+  if item is null or char_length(item) not between 1 and 40 then
+    raise exception 'invalid item';
+  end if;
+  if cost is null or cost <= 0 then
+    raise exception 'cost must be positive';
+  end if;
+
+  -- 和 donate_points 共用同一把鎖
+  perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));
+
+  select coalesce(sum(delta), 0) into balance from public.points_ledger where user_id = uid;
+  if balance < cost then
+    raise exception 'not enough points';
+  end if;
+
+  insert into public.points_ledger (user_id, delta, reason) values (uid, -cost, 'redeem:' || item);
+  return balance - cost;
+end;
+$$;
+
+-- 成效統計：每個測量日的平均分數與人數；不滿 5 位填答者的日子不回傳
+drop function if exists public.mood_stats();
+create function public.mood_stats()
+returns table (day smallint, avg_mood numeric, n bigint)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select m.day, round(avg(m.mood), 2)
+  select m.day, round(avg(m.mood), 2), count(distinct m.owner_id)
   from public.mood_checkins m
   where m.day is not null
   group by m.day
+  having count(distinct m.owner_id) >= 5
   order by m.day;
 $$;
 
+revoke all on function public.award_task_points(uuid, int, int) from public, anon;
+revoke all on function public.redeem_cosmetic(text, int) from public, anon;
 revoke all on function public.donate_points(int) from public, anon;
 revoke all on function public.mood_stats() from public, anon;
+grant execute on function public.award_task_points(uuid, int, int) to authenticated;
+grant execute on function public.redeem_cosmetic(text, int) to authenticated;
 grant execute on function public.donate_points(int) to authenticated;
 grant execute on function public.mood_stats() to authenticated;
 
