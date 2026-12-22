@@ -189,7 +189,7 @@ const recorder = (fail = {}) => {
     if (fail[name]) throw new Error(name);
     calls.push([name, ...args]);
   };
-  return { calls, db: { saveReadiness: fn('saveReadiness'), saveMood: fn('saveMood') } };
+  return { calls, db: { saveReadiness: fn('saveReadiness'), saveMoodDay: fn('saveMoodDay') } };
 };
 const withMemory = async (value, run) => {
   const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -206,43 +206,52 @@ const withMemory = async (value, run) => {
 test('carryOver：存準備度、擔心程度記為第 0 天，然後清掉', async () => {
   await withMemory({ arrived: false, answers: { backup: 0 }, worry: 4, done: true }, async () => {
     const { calls, db } = recorder();
-    assert.equal(await carryOver(db, '2026-12-23'), true);
+    assert.equal(await carryOver(db, '2026-12-23', db.saveMoodDay), true);
     assert.deepEqual(calls, [
       ['saveReadiness', { arrived: false, backup: 0 }, 100],
-      ['saveMood', '2026-12-21', 4, null, 0],
+      ['saveMoodDay', { day: 0, mood: 4 }],
     ]);
     assert.equal(pendingAssessment.load(), null);
-    assert.equal(await carryOver(db, '2026-12-23'), false);
+    assert.equal(await carryOver(db, '2026-12-23', db.saveMoodDay), false);
   });
 });
 
 test('carryOver：沒做完的評估不上傳也不清掉；沒答擔心題不存心情', async () => {
   await withMemory({ arrived: true, answers: { backup: 0 } }, async () => {
     const { calls, db } = recorder();
-    assert.equal(await carryOver(db, '2026-12-23'), false);
+    assert.equal(await carryOver(db, '2026-12-23', db.saveMoodDay), false);
     assert.equal(calls.length, 0);
     assert.ok(pendingAssessment.load());
     pendingAssessment.save({ arrived: true, answers: {}, worry: null, done: true });
-    await carryOver(db, '2026-12-23');
+    await carryOver(db, '2026-12-23', db.saveMoodDay);
     assert.deepEqual(calls.map((c) => c[0]), ['saveReadiness']);
   });
 });
 
 test('carryOver：存心情失敗時保留暫存，重試不重複存準備度', async () => {
   await withMemory({ arrived: false, answers: { backup: 0 }, worry: 2, done: true }, async () => {
-    const bad = recorder({ saveMood: true });
-    await assert.rejects(carryOver(bad.db, '2026-12-23'));
+    const bad = recorder({ saveMoodDay: true });
+    await assert.rejects(carryOver(bad.db, '2026-12-23', bad.db.saveMoodDay));
     assert.ok(pendingAssessment.load());
     const good = recorder();
-    await carryOver(good.db, '2026-12-23');
-    assert.deepEqual(good.calls.map((c) => c[0]), ['saveMood']);
+    await carryOver(good.db, '2026-12-23', good.db.saveMoodDay);
+    assert.deepEqual(good.calls.map((c) => c[0]), ['saveMoodDay']);
   });
 });
 
 test('carryOver：同時呼叫兩次只存一次', async () => {
   await withMemory({ arrived: false, answers: {}, worry: 1, done: true }, async () => {
     const { calls, db } = recorder();
-    await Promise.all([carryOver(db, '2026-12-23'), carryOver(db, '2026-12-23')]);
+    await Promise.all([carryOver(db, '2026-12-23', db.saveMoodDay), carryOver(db, '2026-12-23', db.saveMoodDay)]);
     assert.equal(calls.length, 2);
+  });
+});
+
+test('carryOver：問卷功能還沒開放時保留暫存，下次再存第 0 天', async () => {
+  await withMemory({ arrived: false, answers: {}, worry: 3, done: true }, async () => {
+    const { db } = recorder();
+    assert.equal(await carryOver(db, '2026-12-23', async () => false), true);
+    assert.equal(pendingAssessment.load().worry, 3);
+    assert.equal(pendingAssessment.load().readinessSaved, true);
   });
 });

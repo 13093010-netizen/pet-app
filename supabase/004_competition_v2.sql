@@ -350,4 +350,12 @@ create policy "delete own pet photos" on storage.objects
   for delete to authenticated
   using (bucket_id = 'pet-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
+-- =========================================================
+-- 心情自評：改成「每週、每個測量日」各一筆。
+-- 舊限制是每週一筆，第 30 天會蓋掉同一週的第 0 天。day 空白的每週紀錄仍然一週一筆
+-- =========================================================
+alter table public.mood_checkins drop constraint if exists mood_checkins_owner_id_week_start_key;
+create unique index if not exists mood_checkins_owner_week_day_key
+  on public.mood_checkins (owner_id, week_start, day) nulls not distinct;
+
 notify pgrst, 'reload schema';

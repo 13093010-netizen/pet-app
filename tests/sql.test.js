@@ -73,3 +73,10 @@ test('004: pet-photos 只能讀寫自己的資料夾', () => {
     assert.match(body, /\(storage\.foldername\(name\)\)\[1\]\s*=\s*\(select\s+auth\.uid\(\)\)::text/, op);
   }
 });
+
+test('004: 心情自評改成每週每個測量日一筆（可重複執行）', () => {
+  const sql = read();
+  assert.match(sql, /alter\s+table\s+public\.mood_checkins\s+drop\s+constraint\s+if\s+exists\s+mood_checkins_owner_id_week_start_key\s*;/i);
+  assert.match(sql, /create\s+unique\s+index\s+if\s+not\s+exists\s+mood_checkins_owner_week_day_key\s+on\s+public\.mood_checkins\s*\(\s*owner_id,\s*week_start,\s*day\s*\)\s*nulls\s+not\s+distinct\s*;/i);
+  assert.ok(sql.indexOf('mood_checkins_owner_week_day_key') < sql.indexOf('notify pgrst'));
+});

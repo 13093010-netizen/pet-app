@@ -2,7 +2,7 @@
 // 只給建議，不擋人：結果沒有任何「不能繼續」的欄位。
 
 import { READINESS_QUESTIONS } from '../content.js';
-import { weekStart } from '../util.js';
+import { saveMoodDay } from '../db-mood.js';
 
 const UNDECIDED = '還沒決定';
 const PENDING_KEY = 'pendingAssessment';
@@ -76,12 +76,12 @@ export const pendingAssessment = {
 // 暫存格式：{ arrived, answers, worry, done, readinessSaved }。回傳有沒有存東西。
 let carrying = null; // 啟動和登入事件可能同時呼叫
 
-export function carryOver(db, today) {
-  carrying ??= carry(db, today).finally(() => { carrying = null; });
+export function carryOver(db, today, saveDay = (fields) => saveMoodDay(fields, { today })) {
+  carrying ??= carry(db, today, saveDay).finally(() => { carrying = null; });
   return carrying;
 }
 
-async function carry(db, today) {
+async function carry(db, today, saveDay) {
   const data = pendingAssessment.load();
   if (!data?.done) return false;
   const answers = data.answers ?? {};
@@ -89,7 +89,8 @@ async function carry(db, today) {
     await db.saveReadiness({ arrived: data.arrived, ...answers }, scoreAssessment(answers).percent);
     pendingAssessment.save({ ...data, readinessSaved: true });
   }
-  if (data.worry) await db.saveMood(weekStart(today), data.worry, null, 0);
+  // 問卷功能還沒開放時留著暫存，下次開啟再存第 0 天
+  if (data.worry && await saveDay({ day: 0, mood: data.worry }) === false) return true;
   pendingAssessment.clear();
   return true;
 }

@@ -4,7 +4,8 @@ import { WORRY_QUESTION } from '../content.js';
 import { journeyDay, worryChange, localDone, JOURNEY_DAYS } from '../logic/journey.js';
 import { S } from '../state.js';
 import { errText } from '../errors.js';
-import { esc, todayISO, addDays, weekStart, store } from '../util.js';
+import { esc, todayISO, addDays, store } from '../util.js';
+import { saveMoodDay } from '../db-mood.js';
 
 // localStorage 不能寫時，至少這次開啟期間不會一直跳回來
 const seen = new Set();
@@ -89,10 +90,10 @@ export function bind(root) {
   root.querySelectorAll('[data-worry]').forEach((button, _, all) => button.addEventListener('click', async () => {
     all.forEach((b) => (b.disabled = true));
     try {
-      const db = await import('../db.js');
-      await db.saveMood(weekStart(todayISO()), Number(button.dataset.worry), null, JOURNEY_DAYS);
-      all.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-      toast('記下來了');
+      if (await saveMoodDay({ day: JOURNEY_DAYS, mood: Number(button.dataset.worry) })) {
+        all.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        toast('記下來了');
+      } else all.forEach((b) => (b.disabled = false));
     } catch (err) {
       console.error(err);
       toast(errText(err), true);

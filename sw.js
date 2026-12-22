@@ -11,6 +11,7 @@ const SHELL = [
   './js/app.js',
   './js/content.js',
   './js/db.js',
+  './js/db-mood.js',
   './js/errors.js',
   './js/icons.js',
   './js/logic/ai-client.js',
