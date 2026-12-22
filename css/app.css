@@ -245,3 +245,87 @@ a.btn { flex-shrink: 0; }
 .summary-list { margin: 0; }
 .summary-list div { display: flex; justify-content: space-between; padding: var(--space-1) 0; }
 .summary-list dd { margin: 0; font-weight: 700; }
+
+/* ---------- 紀錄（紀錄.png） ---------- */
+.sheet-page { display: flex; flex-direction: column; min-height: 874px; background: var(--scrim); }
+@media (max-width: 500px) { .sheet-page { min-height: 100dvh; } }
+.sheet-page__out { flex: 1; min-height: 80px; }
+.sheet { background: var(--pink-100); }
+.sheet__head { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 99px; background: var(--olive-300); }
+.sheet__head h1 { font-size: var(--fs-lg); font-weight: 700; }
+.sheet__head p { font-size: var(--fs-sm); }
+.sheet__body { display: flex; flex-direction: column; align-items: center; padding: 37px var(--space-4) calc(env(safe-area-inset-bottom, 0px) + 38px); font-weight: 700; }
+.sheet__levels { display: flex; gap: 33px; margin-bottom: 19px; }
+.sheet__levels button { width: 63px; height: 63px; padding: 0; border: 0; border-radius: 50%; background: var(--cream); font-size: var(--fs-sm); font-weight: 700; }
+.sheet__levels button[aria-pressed="true"] { background: var(--pink-400); }
+.sheet__label { font-size: 13px; line-height: 20px; margin-bottom: 3px; }
+.sheet__row { display: flex; gap: 11px; }
+.sheet__input { display: flex; align-items: center; width: 182px; height: 53px; padding-right: 22px; border-radius: var(--radius-sm); background: var(--white); font-size: var(--fs-sm); }
+.sheet__input input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--space-3); border: 0; background: none; font: inherit; font-size: var(--fs-md); text-align: right; color: var(--ink); }
+.sheet__unit { position: relative; display: grid; place-items: center; width: 62px; height: 53px; border-radius: var(--radius-sm); background: var(--white); font-size: 13px; }
+.sheet__unit select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--fs-md); cursor: pointer; }
+.sheet__unit:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sheet__body .form-error { margin-top: var(--space-3); text-align: center; }
+.sheet__save { width: 170px; height: 53px; margin-top: 43px; border: 0; border-radius: var(--radius-sm); background: var(--pink-400); font-size: 13px; font-weight: 700; }
+.sheet__body .form-error:not(:empty) + .sheet__save { margin-top: var(--space-3); }
+.sheet__save:disabled { opacity: .55; }
+
+/* ---------- 回顧（回顧.png） ---------- */
+.review { display: flex; flex-direction: column; margin-top: -26px; }
+.review__points { align-self: flex-end; margin-right: -6px; }
+.review__head { display: flex; align-items: center; gap: 15px; margin: 5px 0 14px 21px; font-size: var(--fs-lg); font-weight: 700; line-height: 24px; overflow-wrap: anywhere; }
+.review__head b { color: var(--pink-400); }
+.weight { position: relative; display: block; flex-shrink: 0; aspect-ratio: 338 / 179; margin: 0 2px; border-radius: var(--radius-md); background: var(--panel-grey); }
+.weight h2 { position: absolute; left: 12px; top: 7px; font-size: var(--fs-md); }
+.weight__range { position: absolute; right: 16px; top: 8px; font-size: var(--fs-sm); color: var(--muted); }
+.weight svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.weight line { stroke: var(--line); stroke-width: 1.5; }
+.weight polyline { fill: none; stroke: var(--chart-red); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.weight circle { fill: var(--chart-red); }
+.weight__first, .weight__last { position: absolute; transform: translate(-30%, -50%); font-size: var(--fs-xs); color: var(--muted); }
+.weight__last { transform: translate(-75%, -50%); font-size: 13px; font-weight: 700; color: var(--ink); }
+.weight__from, .weight__to { position: absolute; bottom: 8px; font-size: var(--fs-xs); color: var(--muted); }
+.weight__from { left: 8.7%; }
+.weight__to { right: 10%; }
+.weight__empty { position: absolute; inset: 40px 0 0; display: grid; place-content: center; text-align: center; font-size: var(--fs-sm); line-height: 1.8; color: var(--muted); }
+.review__grid { display: flex; gap: 12px; align-items: flex-start; margin: 14px 9px 0 12px; }
+.review__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 3px; background: var(--white); }
+.review__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat { display: flex; flex-direction: column; justify-content: center; min-height: 50px; padding: 4px 9px; border-radius: var(--radius-sm); background: var(--panel-grey); }
+.stat b { font-size: var(--fs-sm); }
+.stat span { font-size: 10px; color: var(--muted); }
+.course { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.course__head, .course__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: 10px; color: var(--muted); }
+.course__head h2 { font-size: 11px; color: var(--ink); overflow-wrap: anywhere; }
+.course__steps { display: flex; gap: 3px; margin-top: 8px; }
+.course__steps i { flex: 1; height: 5px; border-radius: var(--radius-pill); background: var(--grey-300); }
+.course__steps i.on { background: var(--progress-green); }
+.course__foot { margin-top: 8px; }
+.course__foot button { min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: var(--chart-red); color: var(--white); font-size: 11px; font-weight: 700; }
+.course__foot button:disabled { opacity: .55; }
+.observe { display: flex; gap: 6px; padding: 9px; border-radius: var(--radius-sm); background: var(--blush); font-size: 10px; line-height: 14px; }
+.observe svg { width: 12px; height: 12px; flex-shrink: 0; stroke: var(--chart-red); stroke-width: 1.8; }
+.review__logs { display: flex; flex-direction: column; gap: 12px; width: 92px; flex-shrink: 0; padding-top: 4px; }
+.review__logs a { display: grid; place-items: center; height: 57px; border-radius: var(--radius-sm); background: var(--cyan); font-size: 13px; font-weight: 700; }
+.review > .disclaimer { margin-top: var(--space-3); }
+.review__photos { display: flex; justify-content: space-between; gap: var(--space-4); margin: 24px 0 var(--space-3) 10px; }
+.album-tile { width: 159px; height: 197px; padding-top: 45px; border-radius: var(--radius-sm); background: var(--olive-300); text-align: center; font-size: 13px; font-weight: 700; }
+.first { position: relative; display: block; width: 144px; height: 197px; border-radius: var(--radius-sm); background: var(--pink-100); cursor: pointer; }
+.first:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.first__card { position: absolute; inset: 0 2px 0 -4px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: var(--radius-sm); background: var(--white); box-shadow: 0 0 0 12px var(--pink-400); transform: rotate(-8deg) scale(.86); }
+.first__text { padding-top: 10px; text-align: center; font-size: var(--fs-md); font-weight: 700; line-height: 18px; overflow-wrap: anywhere; }
+.first__card img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 6px; }
+
+/* ---------- 紀錄清單、相簿、檔案與紀錄 ---------- */
+.rows, .records__list, .album { margin: 0; padding: 0; list-style: none; }
+.rows, .records__list { display: flex; flex-direction: column; gap: var(--space-2); }
+.rows li, .records__list li { border-radius: var(--radius-sm); background: var(--white); padding: var(--space-3); overflow-wrap: anywhere; }
+.rows li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.records__list { font-size: var(--fs-sm); line-height: 1.6; }
+.records__list time { font-weight: 700; }
+.records__note { white-space: pre-line; color: var(--muted); }
+.records__sec summary { min-height: 44px; display: list-item; padding-top: var(--space-3); font-weight: 700; cursor: pointer; }
+.album { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.album img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
+.album-add { cursor: pointer; }
+.album-add:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }

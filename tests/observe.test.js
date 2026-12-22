@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { observations, weightSeries, levelAmount, parseAmount, noteWithWeight, noteWithCheck, appendCheckToLog, buildPatch, NOTE_MAX } from '../js/logic/observe.js';
+import { addDays } from '../js/util.js';
+
+const TODAY = '2026-12-23';
+// values[0] 是最早那天，最後一個是今天
+const series = (field, values) => values.map((v, i) => ({ log_date: addDays(TODAY, i - values.length + 1), [field]: v }));
+
+test('連續兩天喝水明顯變少', () => {
+  const out = observations(series('water_ml', [100, 105, 95, 100, 100, 40, 40]), TODAY);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].field, 'water_ml');
+  assert.match(out[0].text, /喝水.*少/);
+});
+
+test('今天還沒記，看昨天和前天', () => {
+  const logs = series('food_g', [50, 50, 50, 20, 20, null]);
+  assert.equal(observations(logs, TODAY)[0].field, 'food_g');
+});
+
+test('只有一天變少不提；變多會提', () => {
+  assert.deepEqual(observations(series('water_ml', [100, 100, 100, 100, 40]), TODAY), []);
+  assert.match(observations(series('urine_count', [2, 2, 2, 5, 5]), TODAY)[0].text, /小便.*多/);
+});
+
+test('基準不到 3 天就不下結論', () => {
+  assert.deepEqual(observations(series('water_ml', [100, 100, 40, 40]), TODAY), []);
+  assert.deepEqual(observations([], TODAY), []);
+});
+
+test('只有少中高的舊紀錄也能比', () => {
+  assert.equal(observations(series('water', [1, 1, 1, 0, 0]), TODAY)[0].field, 'water_ml');
+});
+
+test('欄位是 null 不會出錯', () => {
+  const logs = series('water_ml', [null, null, null, null, null]).map((l) => ({ ...l, food_g: null, urine_count: null, note: null, water: null }));
+  assert.deepEqual(observations(logs, TODAY), []);
+  assert.deepEqual(weightSeries(logs), []);
+});
+
+test('體重曲線：8 天資料照日期排，跳過沒記的', () => {
+  const notes = ['體重 3.9 kg', '體重 3.95 kg', null, '散步\n體重 4 kg', '沒量', '體重 4.05 kg', '體重 4.1 kg\n建議：綠燈', '體重 4.15 kg'];
+  const logs = series('note', notes).reverse();
+  const out = weightSeries(logs);
+  assert.deepEqual(out.map((p) => p.kg), [3.9, 3.95, 4, 4.05, 4.1, 4.15]);
+  assert.deepEqual(out.map((p) => p.date), [...out.map((p) => p.date)].sort());
+});
+
+test('少中高換算成大約的量；沒有基準就不猜', () => {
+  assert.equal(levelAmount('water', 'low', 100), 60);
+  assert.equal(levelAmount('water', 'mid', 100), 100);
+  assert.equal(levelAmount('food', 'high', 50), 70);
+  assert.equal(levelAmount('urine', 'high', 3), 4);
+  assert.equal(levelAmount('water', 'low', null), null);
+  assert.equal(levelAmount('weight', 'mid', 4), null);
+});
+
+test('詳細數量：單位換算和範圍', () => {
+  assert.equal(parseAmount('water', '1.2', 'L'), 1200);
+  assert.equal(parseAmount('food', '0.05', 'kg'), 50);
+  assert.equal(parseAmount('weight', '4150', 'g'), 4.15);
+  assert.equal(parseAmount('urine', '3', '次'), 3);
+  assert.equal(parseAmount('water', '  ', 'ml'), null);
+  for (const [f, v, u] of [['urine', '51', '次'], ['water', '-1', 'ml'], ['weight', '0', 'kg'], ['food', 'abc', 'g']]) {
+    assert.throws(() => parseAmount(f, v, u), RangeError);
+  }
+});
+
+test('紀錄的欄位：只寫自己那一項', () => {
+  assert.deepEqual(buildPatch('water', 'low', null), { water: 0, water_ml: null });
+  assert.deepEqual(buildPatch('food', null, 40), { food: null, food_g: 40 });
+  assert.deepEqual(buildPatch('urine', 'high', 4), { urine: 2, urine_count: 4 });
+});
+
+test('備註：體重覆蓋舊的一行，原本的文字保留', () => {
+  assert.equal(noteWithWeight('散步\n體重 4 kg', 4.15), '散步\n體重 4.15 kg');
+  assert.equal(noteWithWeight(null, 4), '體重 4 kg');
+  assert.throws(() => noteWithWeight('字'.repeat(NOTE_MAX), 4), RangeError);
+});
+
+test('備註：加入建議，重複的不再加，超過上限只截新的一行', () => {
+  const card = { level: 'yellow', title: '今天聯絡醫院', reasons: ['吐了兩次'] };
+  const once = noteWithCheck('散步', card);
+  assert.equal(once, '散步\n建議：黃燈・今天聯絡醫院（吐了兩次）');
+  assert.equal(noteWithCheck(once, card), once);
+  const old = '字'.repeat(NOTE_MAX - 10);
+  const full = noteWithCheck(old, card);
+  assert.ok(full.startsWith(`${old}\n`));
+  assert.equal(full.length, NOTE_MAX);
+  assert.throws(() => noteWithCheck('字'.repeat(NOTE_MAX - 3), card), RangeError);
+});
+
+test('加入今天的紀錄：有紀錄就接在後面，沒有就新增', async () => {
+  const card = { level: 'green', title: '目前的狀況可以先觀察', reasons: [] };
+  const saved = [];
+  const db = (row) => ({ getLog: async () => row, saveLog: async (log) => saved.push(log) });
+  await appendCheckToLog(db(null), 'p', card, TODAY);
+  await appendCheckToLog(db({ note: '舊的', food_g: 40 }), 'p', card, TODAY);
+  assert.deepEqual(saved[0], { pet_id: 'p', log_date: TODAY, note: '建議：綠燈・目前的狀況可以先觀察' });
+  assert.equal(saved[1].note, '舊的\n建議：綠燈・目前的狀況可以先觀察');
+  assert.equal(saved[1].food_g, undefined);
+});

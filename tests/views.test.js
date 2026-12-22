@@ -222,3 +222,46 @@ test('畢業回顧：紀錄摘要、擔心程度、證書', async () => {
   assert.match(done, /到家時 4 分，現在 2 分/);
   assert.doesNotMatch(done, /data-worry/);
 });
+
+test('回顧：照設計稿的內容、療程只在有用藥提醒時出現、有提示文字', async () => {
+  const review = await load('review');
+  const { DISCLAIMER } = await import('../js/content.js');
+  const pet = { id: 'p1', name: '<小橘>', adopted_on: '2026-12-18' };
+  const today = '2026-12-23';
+  const log = (log_date, water_ml, kg) => ({ log_date, water_ml, note: `體重 ${kg} kg` });
+  const logs = [log('2026-12-23', 40, 4.15), log('2026-12-22', 40, 4.1), log('2026-12-21', 100, 4.05),
+    log('2026-12-20', 100, 4), log('2026-12-19', 100, 3.95), log('2026-12-18', 100, 3.9)];
+  const med = { id: 'r1', kind: 'med', title: '皮膚炎療程 7 天', enabled: true, freq: 'daily', next_date: today, created_at: '2026-12-21T12:00:00Z' };
+  const html = review.reviewHtml({ pet, points: 30, logs, reminders: [med], today });
+  for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '近 8 天', '<polyline', '>4.15<', '>3.9<', '>D1<', '4.15 kg', '體重・穩定增加',
+    '40 ml', '今天喝水', '第 3 / 7 天', '今天吃藥了', 'AI 觀察：&lt;小橘&gt;這兩天喝水比平常少', 'href="#/review/water"',
+    'href="#/review/food"', 'href="#/review/urine"', '>相簿<', '第一天帶', 'href="#/records"', DISCLAIMER]) assert.ok(html.includes(t), t);
+  const empty = review.reviewHtml({ pet, today });
+  assert.doesNotMatch(empty, /course|<polyline/);
+  assert.match(empty, /還沒有體重紀錄/);
+});
+
+test('紀錄面板：少中高、單位；體重只填數字', async () => {
+  const record = await load('record');
+  const water = record.recordHtml('water');
+  for (const t of ['今日量紀錄', '飲水', '>少<', '>中<', '>高<', '詳細數量', '>ml<', '單位', '>紀錄<']) assert.ok(water.includes(t), t);
+  assert.doesNotMatch(record.recordHtml('weight'), /data-level/);
+});
+
+test('檔案與紀錄：舊資料都列出來，讀不到和沒有要分清楚', async () => {
+  const records = await load('records');
+  const pets = [{ id: 'a', name: '小橘', species: 'cat' }, { id: 'b', name: '<阿黑>', species: 'dog', weight_kg: '8.0' }];
+  const html = records.recordsHtml({
+    pets, pet: pets[1],
+    logs: [{ log_date: '2026-12-01', food: 0, water_ml: 120, urine_count: 2, stool: 'soft', energy: 2, signals: ['躲起來'], note: '<備註>', food_g: null }],
+    checks: [{ created_at: '2026-12-01T12:00:00Z', level: 1, symptoms: ['吐了'], duration: '1-2d' }],
+    reminders: [{ title: '餵早餐', freq: 'daily', remind_time: '08:00:00', next_date: '2026-12-02', enabled: true }],
+    expenses: null,
+  });
+  for (const t of ['&lt;阿黑&gt;的檔案與紀錄', 'data-pet="a"', 'data-pet="b" aria-pressed="true"', '食量 偏少', '飲水 120 ml', '小便 2 次', '便便 偏軟',
+    '精神 好', '躲起來', '&lt;備註&gt;', '黃燈', '吐了', '1–2 天', '餵早餐', '08:00', '之前的花費紀錄', '暫時讀不到']) assert.ok(html.includes(t), t);
+  const none = records.recordsHtml({ pets: [pets[0]], pet: pets[0], logs: [], checks: [], reminders: [], expenses: [{ spent_on: '2026-11-01', item: '飼料', amount: 1200, category: 'food' }] });
+  assert.doesNotMatch(none, /data-pet/);
+  assert.match(none, /還沒有紀錄/);
+  assert.match(none, /1,200 元/);
+});

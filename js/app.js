@@ -23,10 +23,11 @@ import * as struggle from './views/struggle.js';
 import * as chat from './views/chat.js';
 import * as graduation from './views/graduation.js';
 import * as record from './views/record.js';
+import * as records from './views/records.js';
 
 export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
-const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record };
+const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records };
 const SPLASH_MS = 1200;
 
 export async function loadPets(preferId) {

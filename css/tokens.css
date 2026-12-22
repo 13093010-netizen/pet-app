@@ -25,6 +25,12 @@
   --brand-google-red: #EA4335;
   --danger: #B3372B;     /* 錯誤訊息 */
 
+  /* 回顧畫面 */
+  --chart-red: #E30B1D;       /* 體重曲線、吃藥按鈕 */
+  --progress-green: #1E7A55;  /* 療程進度 */
+  --panel-grey: #F4F2F2;      /* 體重卡、數字小卡 */
+  --blush: #FDF0F0;           /* AI 觀察那一行 */
+
   /* 求助的燈號。綠、紅配白字，黃配深色字 */
   --level-green: #2E7D4F;
   --level-yellow: #F7C948;

@@ -66,6 +66,27 @@ export async function uploadPetPhoto(petId, blob) {
   return bucket.getPublicUrl(path).data.publicUrl;
 }
 
+// 相簿：pet-photos/<user id>/album/<pet id>/<檔名>
+async function albumDir(petId) {
+  const { user } = await getSession();
+  return `${user.id}/album/${petId}`;
+}
+export async function listAlbum(petId) {
+  const dir = await albumDir(petId);
+  const bucket = sb.storage.from('pet-photos');
+  const files = check(await bucket.list(dir, { limit: 200, sortBy: { column: 'name', order: 'desc' } }));
+  // 同名覆蓋時網址不變，所以加上更新時間
+  return files.filter((f) => f.name.endsWith('.jpg')).map((f) => ({
+    name: f.name, url: `${bucket.getPublicUrl(`${dir}/${f.name}`).data.publicUrl}?v=${Date.parse(f.updated_at) || 0}`,
+  }));
+}
+export async function uploadAlbumPhoto(petId, name, blob) {
+  const path = `${await albumDir(petId)}/${name}`;
+  const bucket = sb.storage.from('pet-photos');
+  check(await bucket.upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
+  return { name, url: `${bucket.getPublicUrl(path).data.publicUrl}?v=${Date.now()}` };
+}
+
 // ---------- 飼主承諾、緊急照顧人 ----------
 export async function saveCommitment(petId, items) {
   const row = { pet_id: petId, items, checked_at: new Date().toISOString() };
@@ -80,10 +101,10 @@ export async function getEmergencyContact() {
 }
 
 // ---------- 每日紀錄 ----------
-export async function listLogs(petId, fromDate) {
+export async function listLogs(petId, fromDate, limit = 60) {
   let q = sb.from('daily_logs').select('*').eq('pet_id', petId).order('log_date', { ascending: false });
   if (fromDate) q = q.gte('log_date', fromDate);
-  return check(await q.limit(60));
+  return check(await q.limit(limit));
 }
 export async function getLog(petId, date) {
   return check(await sb.from('daily_logs').select('*').eq('pet_id', petId).eq('log_date', date).maybeSingle());

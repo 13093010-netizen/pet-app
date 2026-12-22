@@ -4,7 +4,8 @@ import { topbar, disclaimer, toast, go } from '../ui.js';
 import { LIGHTS, HOSPITAL_URL, doctorSummary } from '../logic/result.js';
 import { S } from '../state.js';
 import { rememberCard } from './chat.js';
-import { esc } from '../util.js';
+import { appendCheckToLog } from '../logic/observe.js';
+import { esc, todayISO } from '../util.js';
 import { errText } from '../errors.js';
 
 const list = (title, items) => (items.length
@@ -67,23 +68,26 @@ export function bindCard(root, data) {
     saveButton.disabled = true;
     saveButton.textContent = '已加入紀錄';
   };
-  if (data.id) saved();
+  if (data.logged) saved();
 
   const withCheck = (button, then) => button.addEventListener('click', async () => {
     if (!data.petId) return toast('先建立寵物檔案，才能記下建議', true);
     button.disabled = true;
     try {
-      const id = await save(data);
-      saved();
-      then(id);
+      await then(await save(data));
     } catch (err) {
       console.error(err);
-      toast(errText(err), true);
+      toast(err instanceof RangeError ? '建議已存下來，但今天的備註滿了，放不進去' : errText(err), true);
     }
-    if (button !== saveButton) button.disabled = false;
-    else if (!data.id) saveButton.disabled = false;
+    if (button !== saveButton || !data.logged) button.disabled = false;
   });
-  withCheck(saveButton, () => toast('已記下這次的建議'));
+  withCheck(saveButton, async () => {
+    const db = await import('../db.js');
+    await appendCheckToLog(db, data.petId, data.card, todayISO());
+    data.logged = true;
+    saved();
+    toast('已加入今天的紀錄');
+  });
   withCheck(root.querySelector('#chat'), (id) => {
     rememberCard(id, data);
     go(`#/chat/${id}`);
