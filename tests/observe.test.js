@@ -116,9 +116,13 @@ test('貓今天沒尿：紅色提醒排第一，喝水變多照樣列出', () =>
   assert.equal(observations(series('urine_count', [0]), TODAY, 'cat')[0].level, 'red');
 });
 
-test('有記到次數大於 0，就不說「沒有尿尿」', () => {
-  const logs = [{ log_date: TODAY, urine: 0, urine_count: 2 }];
-  assert.deepEqual(observations(logs, TODAY, 'cat'), []);
+test('貓點了「少」就給黃色提醒，填了次數也一樣，但不說沒尿', () => {
+  const yellow = { field: 'urine_count', level: 'yellow', text: '尿量明顯變少，今天聯絡醫院' };
+  assert.deepEqual(observations([{ log_date: TODAY, urine: 0, urine_count: 2 }], TODAY, 'cat'), [yellow]);
+  const usual = series('urine_count', [3, 3, 3, 3, 5]);
+  usual.at(-1).urine = 0;
+  assert.deepEqual(observations(usual, TODAY, 'cat'), [yellow]);
+  assert.deepEqual(observations([{ log_date: TODAY, urine: 0, urine_count: 2 }], TODAY, 'dog'), []);
 });
 
 test('貓尿量明顯變少：黃色提醒；少一點點不提；狗不套用', () => {
@@ -151,4 +155,23 @@ test('只點「少」是量少，不是沒尿：貓黃色提醒，狗不提', ()
 test('詳細數量填 0 才是沒尿，就算同時點了「少」', () => {
   const log = [{ log_date: TODAY, ...buildPatch('urine', 'low', parseAmount('urine', '0', '次')) }];
   assert.equal(observations(log, TODAY, 'cat')[0].level, 'red');
+});
+
+test('只點少中高的紀錄，不能拿次數的歷史來說沒有變化', () => {
+  const logs = series('urine_count', [3, 3, 3, 3, 3, 3, null]);
+  Object.assign(logs.at(-1), { urine: 0 });
+  assert.deepEqual(observations(logs, TODAY, 'dog'), []);
+  assert.deepEqual(steadyFields(logs, TODAY), []);
+});
+
+test('少中高只和少中高比，平常是最常出現的那一級', () => {
+  assert.deepEqual(steadyFields(series('water', [1, 2, 1, 1, 1, 1]), TODAY), ['喝水']);
+  // 平常是「高」，連兩天「中」就是變少
+  assert.equal(observations(series('water', [2, 2, 2, 1, 1]), TODAY)[0].field, 'water_ml');
+  assert.deepEqual(steadyFields(series('water', [2, 2, 2, 2, 1]), TODAY), []);
+  // 三級各一次，沒有「平常」
+  assert.deepEqual(steadyFields(series('water', [0, 1, 2, 1, 1]), TODAY), []);
+  // 有數字的日子不算在少中高的歷史裡
+  const mixed = series('water_ml', [100, 100, 100, null, null]).map((l, i) => ({ ...l, water: 1, water_ml: i < 3 ? l.water_ml : null }));
+  assert.deepEqual(steadyFields(mixed, TODAY), []);
 });

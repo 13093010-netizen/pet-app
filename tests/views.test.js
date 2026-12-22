@@ -277,6 +277,10 @@ test('回顧的觀察：規則算的不叫 AI；比不出來就直說；貓沒�
   assert.doesNotMatch(unsure, /AI 觀察|沒有看到明顯的變化/);
   const steady = review.reviewHtml({ pet, today, logs: [...usual, water('2026-12-22', 100), water(today, 100)] });
   assert.match(steady, /最近兩天的喝水紀錄，沒有看到明顯的變化/);
+  const counts = [18, 19, 20, 21, 22].map((d) => ({ log_date: `2026-12-${d}`, urine_count: 3 }));
+  const dog = review.reviewHtml({ pet: { ...pet, species: 'dog' }, today, logs: [...counts, { log_date: today, urine: 0, urine_count: null }] });
+  assert.match(dog, /再記錄幾天就能比較/);
+  assert.doesNotMatch(dog, /沒有看到明顯的變化/);
   const red = review.reviewHtml({ pet, today, logs: [{ log_date: today, urine_count: 0 }] });
   assert.match(red, /observe--red[\s\S]*貓咪今天沒有尿尿，請立刻就醫[\s\S]*data-emergency="cat_no_urine"/);
   const yellow = review.reviewHtml({ pet, today, logs: [...usual.map((l) => ({ ...l, urine_count: 4 })), { log_date: today, urine_count: 1 }] });
