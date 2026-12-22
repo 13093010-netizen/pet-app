@@ -40,6 +40,7 @@ test('登入三個畫面照設計稿的字', async () => {
   assert.match(gate, /href="#\/auth\/signup"[^>]*>註冊</);
   const login = await auth.view('login');
   for (const t of ['>Email<', '>Passord<', 'Remeber me', 'Forget password', '>Continue<', 'or Continue with']) assert.ok(login.includes(t), t);
+  assert.match(login, /name="remember" checked>/);
   const signup = await auth.view('signup');
   assert.ok(signup.includes('Repeat passord'));
   assert.ok(!signup.includes('Remeber me'));

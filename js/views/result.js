@@ -3,6 +3,7 @@
 import { topbar, disclaimer, toast, go } from '../ui.js';
 import { LIGHTS, HOSPITAL_URL, doctorSummary } from '../logic/result.js';
 import { S } from '../state.js';
+import { rememberCard } from './chat.js';
 import { esc } from '../util.js';
 import { errText } from '../errors.js';
 
@@ -83,7 +84,10 @@ export function bindCard(root, data) {
     else if (!data.id) saveButton.disabled = false;
   });
   withCheck(saveButton, () => toast('已記下這次的建議'));
-  withCheck(root.querySelector('#chat'), (id) => go(`#/chat/${id}`));
+  withCheck(root.querySelector('#chat'), (id) => {
+    rememberCard(id, data);
+    go(`#/chat/${id}`);
+  });
 
   const summary = root.querySelector('#summary');
   if (!summary) return;

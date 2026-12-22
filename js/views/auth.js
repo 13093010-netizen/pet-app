@@ -56,7 +56,7 @@ function form(mode) {
         ${field('Passord', 'password', 'password', password)}
         ${isLogin ? '' : field('Repeat passord', 'repeat', 'password', password)}
         ${isLogin ? `<div class="auth__options">
-          <label class="auth__remember"><input type="checkbox" name="remember"><span>Remeber me</span></label>
+          <label class="auth__remember"><input type="checkbox" name="remember" checked><span>Remeber me</span></label>
           <button type="button" class="auth__forgot" id="forgot">Forget password</button>
         </div>` : ''}
         <p class="form-error" id="auth-error" role="alert"></p>

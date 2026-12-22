@@ -1,6 +1,6 @@
 // Service worker：讓 App 可以加到主畫面，網路不穩時也能打開畫面
 // 修改 App 檔案後，把版本號 +1，手機才會拿到新版
-const VERSION = 'v12';
+const VERSION = 'v13';
 const SHELL = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const SHELL = [
   './js/logic/ai-client.js',
   './js/logic/assess.js',
   './js/logic/auth-storage.js',
+  './js/logic/chat.js',
   './js/logic/emergency.js',
   './js/logic/followup.js',
   './js/logic/levels.js',
