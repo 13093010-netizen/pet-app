@@ -77,7 +77,8 @@ function catUrine(logs, today) {
     if (has(count) && usual > 0 && Number(count) <= usual * 0.5) return true;
     const date = latest(logs, 'urine', today);
     const e = entry(logs, 'urine', date);
-    return Boolean(e?.isLevel) && compare(logs, 'urine', e, date) < 0;
+    // 只點少中高時，只有「少」算明顯變少；「高」降到「中」交給兩天的一般比較
+    return Boolean(e?.isLevel) && e.v === 0 && compare(logs, 'urine', e, date) < 0;
   };
   return log?.urine === 0 || dropped()
     ? { field: 'urine_count', level: 'yellow', text: '尿量明顯變少，今天聯絡醫院' } : null;

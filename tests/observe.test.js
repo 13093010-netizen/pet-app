@@ -175,3 +175,12 @@ test('少中高只和少中高比，平常是最常出現的那一級', () => {
   const mixed = series('water_ml', [100, 100, 100, null, null]).map((l, i) => ({ ...l, water: 1, water_ml: i < 3 ? l.water_ml : null }));
   assert.deepEqual(steadyFields(mixed, TODAY), []);
 });
+
+test('貓平常是「高」，點「中」不算尿量明顯變少；連兩天才給一般的比較', () => {
+  assert.deepEqual(observations(series('urine', [2, 2, 2, 1]), TODAY, 'cat'), []);
+  assert.deepEqual(observations(series('urine', [2, 2, 2, 1, null]), TODAY, 'cat'), []);
+  const out = observations(series('urine', [2, 2, 2, 1, 1]), TODAY, 'cat');
+  assert.equal(out.length, 1);
+  assert.equal(out[0].level, undefined);
+  assert.match(out[0].text, /這兩天小便比平常少/);
+});
