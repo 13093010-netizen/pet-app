@@ -56,8 +56,8 @@
 
 ## 8. 提醒、心情與點數
 
-- [ ] 8.1 實作提醒設定頁（餵食、鏟砂或散步、疫苗與心絲蟲、吃藥），確認設定會存進 `reminders` <!-- comet-task:fe4d99d7-1d2c-494d-bb6d-36f47421468e -->
-- [ ] 8.2 建立 Web Push 訂閱與 Edge Function `send-push` 加 pg_cron 排程，在 Android 與已加入主畫面的 iPhone 各收到一次通知 <!-- comet-task:6e3d1861-1962-4fcc-ab9d-30a38240a429 -->
+- [x] 8.1 實作提醒設定頁（餵食、鏟砂或散步、疫苗與心絲蟲、吃藥），確認設定會存進 `reminders` <!-- comet-task:fe4d99d7-1d2c-494d-bb6d-36f47421468e -->
+- [x] 8.2 建立 Web Push 訂閱與 Edge Function `send-push` 加 pg_cron 排程，在 Android 與已加入主畫面的 iPhone 各收到一次通知 <!-- comet-task:6e3d1861-1962-4fcc-ab9d-30a38240a429 -->
 - [ ] 8.3 iPhone 首次開啟顯示加入主畫面教學；拒絕通知時提醒仍出現在主頁任務 <!-- comet-task:da8e3ba3-3329-4484-8dcb-f7b055e290e3 -->
 - [ ] 8.4 實作心情同意、第 7／14／21 天擔心程度與想放棄問卷、畢業問卷，確認不同意時不顯示問卷 <!-- comet-task:de8a3b46-9162-4988-ac5c-3dae37cf27f2 -->
 - [ ] 8.5 用另一個帳號嘗試讀取分數確認被 RLS 拒絕；建立只回傳平均值的統計函式並測試 <!-- comet-task:df557675-4119-47fd-af71-e7633b99c7ff -->
