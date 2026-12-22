@@ -234,7 +234,7 @@ test('回顧：照設計稿的內容、療程只在有用藥提醒時出現、�
   const med = { id: 'r1', kind: 'med', title: '皮膚炎療程 7 天', enabled: true, freq: 'daily', next_date: today, created_at: '2026-12-21T12:00:00Z' };
   const html = review.reviewHtml({ pet, points: 30, logs, reminders: [med], today });
   for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '近 8 天', '<polyline', '>4.15<', '>3.9<', '>D1<', '4.15 kg', '體重・穩定增加',
-    '40 ml', '今天喝水', '第 3 / 7 天', '今天吃藥了', 'AI 觀察：&lt;小橘&gt;這兩天喝水比平常少', 'href="#/review/water"',
+    '40 ml', '今天喝水', '第 3 / 7 天', '今天吃藥了', '觀察提醒：&lt;小橘&gt;這兩天喝水比平常少', 'href="#/review/water"',
     'href="#/review/food"', 'href="#/review/urine"', '>相簿<', '第一天帶', 'href="#/records"', DISCLAIMER]) assert.ok(html.includes(t), t);
   const empty = review.reviewHtml({ pet, today });
   assert.doesNotMatch(empty, /course|<polyline/);
@@ -264,4 +264,34 @@ test('檔案與紀錄：舊資料都列出來，讀不到和沒有要分清楚',
   assert.doesNotMatch(none, /data-pet/);
   assert.match(none, /還沒有紀錄/);
   assert.match(none, /1,200 元/);
+});
+
+test('回顧的觀察：規則算的不叫 AI；比不出來就直說；貓沒尿給緊急按鈕', async () => {
+  const review = await load('review');
+  const pet = { id: 'p1', name: '小橘', species: 'cat', adopted_on: '2026-12-01' };
+  const today = '2026-12-23';
+  const water = (log_date, water_ml) => ({ log_date, water_ml });
+  const usual = [water('2026-12-18', 100), water('2026-12-19', 100), water('2026-12-20', 100)];
+  const unsure = review.reviewHtml({ pet, today, logs: [...usual, water(today, 0)] });
+  assert.match(unsure, /觀察提醒：再記錄幾天就能比較/);
+  assert.doesNotMatch(unsure, /AI 觀察|沒有看到明顯的變化/);
+  const steady = review.reviewHtml({ pet, today, logs: [...usual, water('2026-12-22', 100), water(today, 100)] });
+  assert.match(steady, /最近兩天的喝水紀錄，沒有看到明顯的變化/);
+  const red = review.reviewHtml({ pet, today, logs: [{ log_date: today, urine_count: 0 }] });
+  assert.match(red, /observe--red[\s\S]*貓咪今天沒有尿尿，請立刻就醫[\s\S]*data-emergency="cat_no_urine"/);
+  const yellow = review.reviewHtml({ pet, today, logs: [...usual.map((l) => ({ ...l, urine_count: 4 })), { log_date: today, urine_count: 1 }] });
+  assert.match(yellow, /observe--yellow[\s\S]*尿量明顯變少，今天聯絡醫院/);
+});
+
+test('檔案與紀錄：建議區塊下面就有提示文字，頁尾也有', async () => {
+  const records = await load('records');
+  const { DISCLAIMER } = await import('../js/content.js');
+  const pet = { id: 'a', name: '小橘', species: 'cat' };
+  const html = records.recordsHtml({ pets: [pet], pet, logs: [{ log_date: '2026-12-01', note: '備註' }],
+    checks: [{ created_at: '2026-12-01T12:00:00Z', level: 1, symptoms: [], duration: 'today' }], reminders: [], expenses: [] });
+  const advice = html.indexOf('之前的建議');
+  const note = html.indexOf(DISCLAIMER);
+  assert.ok(advice >= 0 && note > advice && note < html.indexOf('每日紀錄'));
+  assert.equal(html.split(DISCLAIMER).length - 1, 2);
+  assert.ok(html.lastIndexOf(DISCLAIMER) > html.indexOf('之前的花費紀錄'));
 });

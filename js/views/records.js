@@ -53,11 +53,12 @@ export function recordsHtml({ pets, pet, logs, checks, reminders, expenses }) {
   return shell(`${topbar(`${esc(pet.name)}的檔案與紀錄`, '#/review')}
     ${switcher}
     <p class="hint">${profile}</p>
-    ${section('每日紀錄', logs, logRow)}
     ${section('之前的建議', checks, checkRow)}
     ${disclaimer()}
+    ${section('每日紀錄', logs, logRow)}
     ${section('提醒', reminders, reminderRow)}
-    ${section('之前的花費紀錄', expenses, expenseRow)}`, 'settings');
+    ${section('之前的花費紀錄', expenses, expenseRow)}
+    ${disclaimer()}`, 'settings');
 }
 
 async function soft(load) {

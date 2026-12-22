@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { observations, weightSeries, levelAmount, parseAmount, noteWithWeight, noteWithCheck, appendCheckToLog, buildPatch, NOTE_MAX } from '../js/logic/observe.js';
+import { observations, steadyFields, weightSeries, levelAmount, parseAmount, noteWithWeight, noteWithCheck, appendCheckToLog, buildPatch, NOTE_MAX } from '../js/logic/observe.js';
 import { addDays } from '../js/util.js';
 
 const TODAY = '2026-12-23';
@@ -100,4 +100,43 @@ test('加入今天的紀錄：有紀錄就接在後面，沒有就新增', async
   assert.deepEqual(saved[0], { pet_id: 'p', log_date: TODAY, note: '建議：綠燈・目前的狀況可以先觀察' });
   assert.equal(saved[1].note, '舊的\n建議：綠燈・目前的狀況可以先觀察');
   assert.equal(saved[1].food_g, undefined);
+});
+
+test('每一項觀察都列出來，不只第一個', () => {
+  const logs = series('water_ml', [100, 100, 100, 40, 40]).map((l, i) => ({ ...l, food_g: [50, 50, 50, 20, 20][i] }));
+  assert.deepEqual(observations(logs, TODAY, 'cat').map((o) => o.field), ['water_ml', 'food_g']);
+});
+
+test('貓今天沒尿：紅色提醒排第一，喝水變多照樣列出', () => {
+  const logs = series('urine_count', [3, 3, 3, 0, 0]).map((l, i) => ({ ...l, water_ml: [100, 100, 100, 200, 200][i] }));
+  const out = observations(logs, TODAY, 'cat');
+  assert.deepEqual(out[0], { field: 'urine_count', level: 'red', emergency: 'cat_no_urine', text: '貓咪今天沒有尿尿，請立刻就醫' });
+  assert.equal(out[1].field, 'water_ml');
+  assert.equal(out.length, 2);
+  assert.equal(observations(series('urine_count', [0]), TODAY, 'cat')[0].level, 'red');
+  assert.equal(observations(series('urine', [0]), TODAY, 'cat')[0].level, 'red');
+});
+
+test('有記到次數大於 0，就不說「沒有尿尿」', () => {
+  const logs = [{ log_date: TODAY, urine: 0, urine_count: 2 }];
+  assert.deepEqual(observations(logs, TODAY, 'cat'), []);
+});
+
+test('貓尿量明顯變少：黃色提醒；少一點點不提；狗不套用', () => {
+  const yellow = { field: 'urine_count', level: 'yellow', text: '尿量明顯變少，今天聯絡醫院' };
+  assert.deepEqual(observations(series('urine_count', [4, 4, 4, 2]), TODAY, 'cat'), [yellow]);
+  assert.deepEqual(observations(series('urine_count', [3, 3, 3, 2]), TODAY, 'cat'), []);
+  assert.deepEqual(observations(series('urine_count', [3, 3, 3, 0, null]), TODAY, 'cat'), [yellow]);
+  assert.deepEqual(observations(series('urine_count', [3, 3, 3, 0]), TODAY, 'dog'), []);
+});
+
+test('真的比過兩天才能說沒有變化', () => {
+  assert.deepEqual(steadyFields(series('water_ml', [100, 100, 100, 100, 95]), TODAY), ['喝水']);
+  // 今天 0 ml、昨天沒記：沒有比較
+  assert.deepEqual(steadyFields(series('water_ml', [100, 100, 100, null, 0]), TODAY), []);
+  // 最近兩天都沒記
+  assert.deepEqual(steadyFields(series('water_ml', [100, 100, 100, null, null]), TODAY), []);
+  // 只有一天明顯不一樣
+  assert.deepEqual(steadyFields(series('food_g', [50, 50, 50, 50, 0]), TODAY), []);
+  assert.deepEqual(steadyFields([], TODAY), []);
 });

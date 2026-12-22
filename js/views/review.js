@@ -1,11 +1,11 @@
 // advice-screen
-// 回顧（回顧.png）：體重曲線、今天的數字、療程、AI 觀察、三種紀錄、相簿
+// 回顧（回顧.png）：體重曲線、今天的數字、療程、觀察提醒、三種紀錄、相簿
 import { shell, topbar, disclaimer, pointsBadge, petAvatar, toast, toastAfterNav, go } from '../ui.js';
 import { S } from '../state.js';
-import { FIELDS, observations, weightSeries, valueText } from '../logic/observe.js';
+import { FIELDS, observations, steadyFields, weightSeries, valueText } from '../logic/observe.js';
 import { addPhoto, firstPhoto, isStorageMissing } from '../logic/album.js';
 import { journeyDay } from '../logic/journey.js';
-import { baseline, dueToday, nextDate } from '../rules.js';
+import { dueToday, nextDate } from '../rules.js';
 import { errText } from '../errors.js';
 import { esc, todayISO, toISO, addDays, daysBetween, fmtDate, store } from '../util.js';
 
@@ -73,15 +73,22 @@ function treatment(r, today) {
   </section>`;
 }
 
-function observationLine(logs, pet, today) {
-  const [first] = observations(logs, today);
-  if (first) return `${esc(pet.name)}${esc(first.text)}`;
-  const enough = ['water_ml', 'food_g', 'urine_count', 'water', 'food', 'urine']
-    .some((f) => baseline(logs, f, addDays(today, -1)) !== null);
-  return enough ? '最近兩次吃喝和小便的紀錄，沒有看到明顯的變化。' : `多記幾天，就能和${esc(pet.name)}的平常比較。`;
-}
-
 const BURST = '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v4M8 11v4M1 8h4M11 8h4M3 3l2.8 2.8M10.2 10.2L13 13M13 3l-2.8 2.8M5.8 10.2L3 13"/></svg>';
+
+// 全部都是規則算的；之後真的接上 AI，才把那一則標成 AI 觀察
+function observationLines(logs, pet, today) {
+  const line = (text, cls = '', extra = '') => `<div class="observe${cls}">${BURST}<p>觀察提醒：${text}</p>${extra}</div>`;
+  const found = observations(logs, today, pet.species);
+  if (found.length) {
+    return found.map((o) => line(
+      o.level ? o.text : `${esc(pet.name)}${esc(o.text)}`,
+      o.level ? ` observe--${o.level}` : '',
+      o.emergency ? `<button type="button" data-emergency="${o.emergency}">看緊急建議</button>` : '',
+    )).join('');
+  }
+  const steady = steadyFields(logs, today);
+  return line(steady.length ? `最近兩天的${steady.join('、')}紀錄，沒有看到明顯的變化。` : '再記錄幾天就能比較');
+}
 
 const filePick = (name, body, cls) => `<label class="${cls}">${body}<input class="sr-only" type="file" accept="image/*" data-photo="${name}"></label>`;
 
@@ -106,7 +113,7 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
           <a class="stat" href="#/record/water"><b>${water ?? '—'}</b><span>今天喝水</span></a>
         </div>
         ${reminders.filter((r) => isMed(r, today)).map((r) => treatment(r, today)).join('')}
-        <p class="observe">${BURST}<span>AI 觀察：${observationLine(logs, pet, today)}</span></p>
+        ${observationLines(logs, pet, today)}
       </div>
       <nav class="review__logs" aria-label="過去的紀錄">
         <a href="#/review/water">飲水紀錄</a><a href="#/review/food">飲食紀錄</a><a href="#/review/urine">小便紀錄</a>
@@ -201,6 +208,11 @@ export function bind(root, arg) {
       input.disabled = false;
       input.value = '';
     }
+  }));
+
+  root.querySelectorAll('[data-emergency]').forEach((button) => button.addEventListener('click', async () => {
+    const { openEmergency } = await import('./help.js');
+    openEmergency(button.dataset.emergency, '今天沒有尿尿');
   }));
 
   root.querySelectorAll('[data-med]').forEach((button) => button.addEventListener('click', async () => {

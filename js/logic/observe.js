@@ -1,5 +1,5 @@
 // 回顧和紀錄的規則：和牠自己前幾天比、體重曲線、少中高換算、備註怎麼接。
-// 「AI 觀察」目前完全用規則，不呼叫 AI。
+// 觀察提醒完全用規則，不呼叫 AI，所以畫面上不能叫「AI 觀察」。
 import { baseline } from '../rules.js';
 import { LIGHTS } from './result.js';
 import { addDays } from '../util.js';
@@ -17,26 +17,72 @@ export const LEVELS = [['low', '少', 0.6], ['mid', '中', 1], ['high', '高', 1
 
 const has = (v) => v !== null && v !== undefined && v !== '';
 
-// 最近兩次（今天、昨天；今天沒記就昨天、前天）都和更早之前的平均差很多才提
-export function observations(logs, today) {
+const KEYS = ['water', 'food', 'urine'];
+
+// 數字欄位和少中高欄位各看一次。last 是今天（今天沒記就昨天），usual 是指定日期以前的平均
+function columns(logs, key, today) {
+  const { amount, level } = FIELDS[key];
   const byDate = new Map(logs.map((l) => [l.log_date, l]));
-  return ['water', 'food', 'urine'].flatMap((key) => {
-    const { amount, level, says, tip } = FIELDS[key];
-    for (const [column, isLevel] of [[amount, false], [level, true]]) {
-      const value = (date) => byDate.get(date)?.[column];
-      const last = has(value(today)) ? today : addDays(today, -1);
-      const prev = addDays(last, -1);
-      if (!has(value(last)) || !has(value(prev))) continue;
-      const usual = baseline(logs, column, prev);
-      if (usual === null) continue;
-      const two = [Number(value(last)), Number(value(prev))];
-      const less = isLevel ? usual >= 1 && two.every((v) => v === 0) : two.every((v) => v < usual * 0.7);
-      const more = isLevel ? usual <= 1 && two.every((v) => v === 2) : usual > 0 && two.every((v) => v > usual * 1.6);
-      if (less) return [{ field: amount, text: `這兩天${says}比平常少，${tip}` }];
-      if (more) return [{ field: amount, text: `這兩天${says}比平常多，再記幾天，看診時給醫生參考。` }];
-    }
+  return [[amount, false], [level, true]].map(([column, isLevel]) => {
+    const value = (date) => byDate.get(date)?.[column];
+    const last = has(value(today)) ? today : addDays(today, -1);
+    return { column, isLevel, last, prev: addDays(last, -1), value };
+  });
+}
+
+const isLess = (v, usual, isLevel) => (isLevel ? usual >= 1 && v === 0 : v < usual * 0.7);
+const isMore = (v, usual, isLevel) => (isLevel ? usual <= 1 && v === 2 : usual > 0 && v > usual * 1.6);
+
+// 最近兩次都和更早之前的平均比。比不出來回傳 null
+function twoDays(logs, key, today) {
+  for (const { column, isLevel, last, prev, value } of columns(logs, key, today)) {
+    if (!has(value(last)) || !has(value(prev))) continue;
+    const usual = baseline(logs, column, prev);
+    if (usual === null) continue;
+    const two = [Number(value(last)), Number(value(prev))];
+    return { less: two.every((v) => isLess(v, usual, isLevel)), more: two.every((v) => isMore(v, usual, isLevel)) };
+  }
+  return null;
+}
+
+// 貓尿不出來很快會變危險，一次就要提醒
+function catUrine(logs, today) {
+  const log = logs.find((l) => l.log_date === today);
+  // 有記到次數就看次數；只點了「少」也當成沒尿，寧可多提醒
+  if (log && (has(log.urine_count) ? Number(log.urine_count) === 0 : log.urine === 0)) {
+    return { field: 'urine_count', level: 'red', emergency: 'cat_no_urine', text: '貓咪今天沒有尿尿，請立刻就醫' };
+  }
+  const dropped = columns(logs, 'urine', today).some(({ column, isLevel, last, value }) => {
+    if (!has(value(last))) return false;
+    const usual = baseline(logs, column, last);
+    if (usual === null) return false;
+    const v = Number(value(last));
+    return isLevel ? !has(log?.urine_count) && usual >= 1 && v === 0 : usual > 0 && v <= usual * 0.5;
+  });
+  return dropped ? { field: 'urine_count', level: 'yellow', text: '尿量明顯變少，今天聯絡醫院' } : null;
+}
+
+// 回傳全部的觀察，紅、黃排前面。目前都是規則算的，沒有呼叫 AI
+export function observations(logs, today, species) {
+  const urgent = species === 'cat' ? catUrine(logs, today) : null;
+  const rest = KEYS.flatMap((key) => {
+    const { amount, says, tip } = FIELDS[key];
+    const result = twoDays(logs, key, today);
+    if (result?.less && !(key === 'urine' && urgent)) return [{ field: amount, text: `這兩天${says}比平常少，${tip}` }];
+    if (result?.more) return [{ field: amount, text: `這兩天${says}比平常多，再記幾天，看診時給醫生參考。` }];
     return [];
   });
+  return urgent ? [urgent, ...rest] : rest;
+}
+
+// 可以說「沒有明顯變化」的項目。沒有真的比過兩天，或最近有一天差很多，就回傳空的
+export function steadyFields(logs, today) {
+  const odd = KEYS.some((key) => columns(logs, key, today).some(({ column, isLevel, last, value }) => {
+    if (!has(value(last))) return false;
+    const usual = baseline(logs, column, last);
+    return usual !== null && (isLess(Number(value(last)), usual, isLevel) || isMore(Number(value(last)), usual, isLevel));
+  }));
+  return odd ? [] : KEYS.filter((key) => twoDays(logs, key, today)).map((key) => FIELDS[key].says);
 }
 
 // 體重沒有自己的欄位，寫在當天備註的「體重 x kg」那一行

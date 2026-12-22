@@ -303,8 +303,14 @@ a.btn { flex-shrink: 0; }
 .course__foot { margin-top: 8px; }
 .course__foot button { min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: var(--chart-red); color: var(--white); font-size: 11px; font-weight: 700; }
 .course__foot button:disabled { opacity: .55; }
-.observe { display: flex; gap: 6px; padding: 9px; border-radius: var(--radius-sm); background: var(--blush); font-size: 10px; line-height: 14px; }
+.observe { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px; border-radius: var(--radius-sm); background: var(--blush); font-size: 10px; line-height: 14px; }
 .observe svg { width: 12px; height: 12px; flex-shrink: 0; stroke: var(--chart-red); stroke-width: 1.8; }
+.observe p { flex: 1; min-width: 0; }
+.observe--red { background: var(--level-red); color: var(--white); font-size: var(--fs-xs); font-weight: 700; }
+.observe--yellow { background: var(--level-yellow); font-size: var(--fs-xs); font-weight: 700; }
+.observe--red svg { stroke: var(--white); }
+.observe--yellow svg { stroke: var(--ink); }
+.observe button { width: 100%; min-height: 36px; border: 0; border-radius: var(--radius-pill); background: var(--white); color: var(--level-red); font-size: var(--fs-xs); font-weight: 700; }
 .review__logs { display: flex; flex-direction: column; gap: 12px; width: 92px; flex-shrink: 0; padding-top: 4px; }
 .review__logs a { display: grid; place-items: center; height: 57px; border-radius: var(--radius-sm); background: var(--cyan); font-size: 13px; font-weight: 700; }
 .review > .disclaimer { margin-top: var(--space-3); }
