@@ -81,7 +81,7 @@ h1, h2, p { margin: 0; }
 /* ---------- 底部選單 ----------
    圖示中心位置照設計稿（402px 寬的 77、135、201、268、325） */
 .nav {
-  position: fixed; z-index: 10; left: 50%; bottom: 0; transform: translateX(-50%);
+  position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; margin: 0 auto;
   width: min(var(--phone-width), 100%);
   height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
   background: var(--pink-400);
@@ -113,5 +113,6 @@ h1, h2, p { margin: 0; }
 @media (max-width: 500px) {
   body { background: var(--cream); }
   .phone { width: 100%; min-height: 100vh; min-height: 100dvh; margin: 0; border-radius: 0; }
+  .nav { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 0s !important; } }
