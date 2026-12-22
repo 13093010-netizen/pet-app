@@ -429,7 +429,7 @@ function resultCards(r, pet, backHref) {
       ${cost
         ? `<div class="row-between"><span class="small">${esc(cost.names.join('＋'))}</span><b>${money(cost.lo)}–${cost.hi.toLocaleString('zh-TW')}</b></div>
            <span class="hint" style="color:var(--color-lav-ink)">依動物醫院公開價目與公會收費上限整理，實際以醫院為準。<a href="#/cost" style="text-decoration:underline">詳細試算</a></span>`
-        : `<div class="row-between"><span class="small">這次先不用看醫生</span><b>省下一趟掛號費</b></div>`}
+        : `<div class="row-between"><span class="small">先在家觀察就好</span><b>省下一趟掛號費</b></div>`}
     </section>
     <a class="btn btn--dark" href="#/record">去記今天的紀錄</a>
     <a class="btn btn--ghost" href="${backHref}">回上一頁</a>`;

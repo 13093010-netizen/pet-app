@@ -1,0 +1,222 @@
+-- =========================================================
+-- 004：competition-v2 的資料庫擴充
+-- 使用方式：Supabase → SQL Editor → New query → 整段貼上 → Run
+-- 需要先跑過 schema.sql（新專案）。可以重複執行，不會出錯。
+-- =========================================================
+
+-- 0. 心情自評：記錄是第幾天量的（0、7、14、21、30）-----------
+alter table public.mood_checkins add column if not exists day smallint check (day is null or day in (0, 7, 14, 21, 30));
+alter table public.mood_checkins add column if not exists want_quit  boolean;
+alter table public.mood_checkins add column if not exists knows_next boolean;
+
+-- 1. 飼主承諾（每隻寵物一筆，記錄勾選時間）------------------
+create table if not exists public.commitments (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  pet_id      uuid not null unique references public.pets (id) on delete cascade,
+  items       text[] not null default '{}',
+  checked_at  timestamptz not null default now()
+);
+
+-- 2. 緊急照顧人（每個帳號一位）------------------------------
+create table if not exists public.emergency_contacts (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null unique default auth.uid() references auth.users (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 30),
+  phone       text not null check (char_length(phone) between 1 and 30),
+  created_at  timestamptz not null default now()
+);
+
+-- 3. 完成的每日任務 ------------------------------------------
+create table if not exists public.daily_tasks_done (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  pet_id      uuid not null references public.pets (id) on delete cascade,
+  day         smallint not null check (day between 1 and 30),
+  idx         smallint not null check (idx >= 0),
+  done_at     timestamptz not null default now(),
+  unique (pet_id, day, idx)
+);
+
+-- 4. 推播訂閱 ------------------------------------------------
+create table if not exists public.push_subscriptions (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  endpoint    text not null,
+  p256dh      text not null,
+  auth        text not null,
+  created_at  timestamptz not null default now(),
+  unique (user_id, endpoint)
+);
+
+-- 5. AI 使用次數（每次呼叫一筆）------------------------------
+create table if not exists public.ai_usage (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  mode        text not null check (mode in ('triage', 'chat')),
+  used_at     timestamptz not null default now()
+);
+create index if not exists ai_usage_user_idx on public.ai_usage (user_id, used_at desc);
+
+-- 6. 同意紀錄 ------------------------------------------------
+create table if not exists public.consents (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind        text not null check (char_length(kind) between 1 and 30),
+  granted     boolean not null,
+  updated_at  timestamptz not null default now(),
+  unique (user_id, kind)
+);
+
+-- 7. 點數帳本（正數＝得到，負數＝花掉）------------------------
+create table if not exists public.points_ledger (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  delta       integer not null check (delta <> 0),
+  reason      text not null check (char_length(reason) between 1 and 60),
+  created_at  timestamptz not null default now()
+);
+create index if not exists points_ledger_user_idx on public.points_ledger (user_id);
+
+-- 8. 捐贈進度（全體共用的一筆；user_id 保持空白，不公開誰捐的）
+create table if not exists public.donation_progress (
+  id          smallint primary key default 1 check (id = 1),
+  user_id     uuid default auth.uid() references auth.users (id) on delete set null,
+  total       bigint not null default 0 check (total >= 0),
+  updated_at  timestamptz not null default now()
+);
+insert into public.donation_progress (id, user_id) values (1, null) on conflict (id) do nothing;
+
+-- =========================================================
+-- 權限（Row Level Security）
+-- =========================================================
+alter table public.commitments        enable row level security;
+alter table public.emergency_contacts enable row level security;
+alter table public.daily_tasks_done   enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.ai_usage           enable row level security;
+alter table public.consents           enable row level security;
+alter table public.points_ledger      enable row level security;
+alter table public.donation_progress  enable row level security;
+
+drop policy if exists "own commitments" on public.commitments;
+create policy "own commitments" on public.commitments
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (
+    user_id = (select auth.uid())
+    and exists (select 1 from public.pets p where p.id = pet_id and p.owner_id = (select auth.uid()))
+  );
+
+drop policy if exists "own emergency contacts" on public.emergency_contacts;
+create policy "own emergency contacts" on public.emergency_contacts
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "own tasks done" on public.daily_tasks_done;
+create policy "own tasks done" on public.daily_tasks_done
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (
+    user_id = (select auth.uid())
+    and exists (select 1 from public.pets p where p.id = pet_id and p.owner_id = (select auth.uid()))
+  );
+
+drop policy if exists "own push subscriptions" on public.push_subscriptions;
+create policy "own push subscriptions" on public.push_subscriptions
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "own consents" on public.consents;
+create policy "own consents" on public.consents
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+-- ai_usage 與 points_ledger 只能讀和新增，不能改、不能刪（避免重置次數或扣點紀錄）
+drop policy if exists "read own ai usage" on public.ai_usage;
+create policy "read own ai usage" on public.ai_usage
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+drop policy if exists "add own ai usage" on public.ai_usage;
+create policy "add own ai usage" on public.ai_usage
+  for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "read own points" on public.points_ledger;
+create policy "read own points" on public.points_ledger
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+drop policy if exists "add own points" on public.points_ledger;
+create policy "add own points" on public.points_ledger
+  for insert to authenticated
+  with check (user_id = (select auth.uid()));
+
+-- 捐贈進度：大家都能看，只能透過 donate_points() 寫入（不開任何寫入 policy）
+drop policy if exists "read donation progress" on public.donation_progress;
+create policy "read donation progress" on public.donation_progress
+  for select to anon, authenticated
+  using (true);
+
+-- =========================================================
+-- 函式
+-- =========================================================
+
+-- 投入點數：扣自己的點數、加到共同進度，回傳最新的共同進度
+create or replace function public.donate_points(n int)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid     uuid := auth.uid();
+  balance bigint;
+  new_total bigint;
+begin
+  if uid is null then
+    raise exception 'not signed in';
+  end if;
+  if n is null or n <= 0 then
+    raise exception 'points must be positive';
+  end if;
+
+  -- 同一個人同時送出兩次時排隊，避免點數扣成負的
+  perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));
+
+  select coalesce(sum(delta), 0) into balance from public.points_ledger where user_id = uid;
+  if balance < n then
+    raise exception 'not enough points';
+  end if;
+
+  insert into public.points_ledger (user_id, delta, reason) values (uid, -n, 'donate');
+  update public.donation_progress set total = total + n, updated_at = now()
+    where id = 1
+    returning total into new_total;
+  return new_total;
+end;
+$$;
+
+-- 成效統計：只回傳每個測量日的平均分數，不含任何個人資料
+create or replace function public.mood_stats()
+returns table (day smallint, avg_mood numeric)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.day, round(avg(m.mood), 2)
+  from public.mood_checkins m
+  where m.day is not null
+  group by m.day
+  order by m.day;
+$$;
+
+revoke all on function public.donate_points(int) from public, anon;
+revoke all on function public.mood_stats() from public, anon;
+grant execute on function public.donate_points(int) to authenticated;
+grant execute on function public.mood_stats() to authenticated;
+
+notify pgrst, 'reload schema';
