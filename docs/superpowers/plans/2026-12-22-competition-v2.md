@@ -98,9 +98,9 @@ base-ref: 0e01fb7415ae31df7bc9963fc7ec2badcaad8195
     - (green, null) → green
   - `EMERGENCY` keys are exactly `seizure` 抽搐, `breathing` 呼吸困難, `ingestion` 誤食, `cat_no_urine` 貓咪不尿尿, `vomiting` 持續嘔吐.
   - `emergencyResult('breathing')` returns `level` `red` and `source` `emergency`. Its `todo[0]` contains `24 小時`.
-  - `triage(['母雞蹲'], 'today', cat, [], today)`, `triage(['叫聲異常'], …)` and `triage(['一直躲起來'], '1-2d', cat, …)` each return level ≥ 1. The same symptom given for a dog does not force ≥ 1.
+  - `triage(['母雞蹲而且不太動'], 'today', cat, [], today)`, `triage(['叫聲異常'], …)` and `triage(['一直躲起來'], '1-2d', cat, …)` each return level ≥ 1. The same symptom given for a dog does not force ≥ 1.
 - [ ] **Step 2:** Run `node --test tests/levels.test.js tests/emergency.test.js tests/triage.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement. Severity order is green < yellow < red. In `mergeLevel`, null counts as yellow for `rule`, and null `ai` is ignored. For the cat pain signs, add `母雞蹲` and `叫聲異常` to the cat symptom group in `content.js` `askGroups('cat')`. In `triage`, `up(1, …)` when the pet is a cat. `一直躲起來` is raised only when `started`, because it is also an adjustment behaviour.
+- [ ] **Step 3:** Implement. Severity order is green < yellow < red. In `mergeLevel`, null counts as yellow for `rule`, and null `ai` is ignored. For the cat pain signs, add `母雞蹲而且不太動` and `叫聲異常` to the cat symptom group in `content.js` `askGroups('cat')`. In `triage`, `up(1, …)` when the pet is a cat. `一直躲起來` is raised only when `started`, because it is also an adjustment behaviour.
 - [ ] **Step 4:** Run the same command. Expected: PASS.
 - [ ] **Step 5:** Commit with message `logic: level mapping, merge, emergency list, cat pain signs`.
 
