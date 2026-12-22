@@ -26,3 +26,9 @@ test('mergeLevel：AI 只能升級；規則無資料時以黃燈為底', () => {
   ];
   for (const [rule, ai, want] of cases) assert.equal(mergeLevel(rule, ai), want, `${rule} + ${ai}`);
 });
+
+test('mergeLevel：不認得的值一律當作沒有結果', () => {
+  assert.equal(mergeLevel('none', null), 'yellow');
+  assert.equal(mergeLevel(undefined, 'green'), 'yellow');
+  assert.equal(mergeLevel('green', 'orange'), 'green');
+});
