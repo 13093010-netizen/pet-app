@@ -58,6 +58,12 @@ export async function completeTask(db, store, petId, day, idx) {
 
 export const pointsSum = (rows) => rows.reduce((sum, r) => sum + r.delta, 0);
 
+// 飼主等級：累積得到的點數每 100 點升一級（花掉的不扣）
+export function ownerLevel(earned) {
+  const into = earned % 100;
+  return { level: 1 + Math.floor(earned / 100), toNext: 100 - into, percent: into };
+}
+
 // 只比較有天數（0、7、14、21、30）的擔心程度；舊版心情紀錄沒有 day，分數方向也相反
 export function worryChange(rows) {
   const scored = rows.filter((r) => r.day !== null && r.day !== undefined).sort((a, b) => a.day - b.day);

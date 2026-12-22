@@ -17,7 +17,7 @@ function markSeen(petId) {
 
 const slash = (iso) => iso.replace(/-/g, '/');
 
-function worryBlock({ first, latest, hasFinal }, graduated) {
+function worryBlock({ first, latest, hasFinal }, graduated, consented) {
   const { q, min, max } = WORRY_QUESTION;
   const pills = Array.from({ length: max - min + 1 }, (_, i) => min + i)
     .map((n) => `<button type="button" class="chip" data-worry="${n}" aria-pressed="false">${n}</button>`).join('');
@@ -27,11 +27,12 @@ function worryBlock({ first, latest, hasFinal }, graduated) {
     <h2 class="card-title">擔心程度的變化</h2>
     <p>${text}</p>
     <p class="hint">1 不擔心，5 非常擔心</p>
-    ${graduated && !hasFinal ? `<p>第 ${JOURNEY_DAYS} 天了，${q}</p><div class="chips">${pills}</div>` : ''}
+    ${graduated && !hasFinal && consented === true ? `<p>第 ${JOURNEY_DAYS} 天了，${q}</p><div class="chips">${pills}</div>` : ''}
+    ${graduated && !hasFinal && consented === null ? '<a class="card__link" href="#/survey">回答畢業問卷</a>' : ''}
   </section>`;
 }
 
-export function graduationHtml({ pet, graduated, summary, worry }) {
+export function graduationHtml({ pet, graduated, summary, worry, consented = true }) {
   const from = pet.adopted_on;
   return shell(`<div class="grad">
     <h1 class="page-title">${graduated ? '畢業回顧' : `看看第 ${JOURNEY_DAYS} 天（示意）`}</h1>
@@ -49,7 +50,7 @@ export function graduationHtml({ pet, graduated, summary, worry }) {
         <div><dt>健康狀況判斷</dt><dd>${summary.checks}</dd></div>
       </dl>
     </section>
-    ${worryBlock(worry, graduated)}
+    ${worryBlock(worry, graduated, consented)}
     <button type="button" class="btn btn--primary" id="grad-done">${graduated ? '開始日常模式' : '回到主頁'}</button>
   </div>`, 'home');
 }
@@ -67,6 +68,8 @@ export async function view() {
   const { pet } = S;
   if (!pet) return shell('', 'home');
   const db = await import('../db.js');
+  // 讀不到同意紀錄就當作沒同意，不收分數
+  const consented = await db.getConsent('mood').catch(() => false);
   const [done, logs, checks, moods] = await Promise.all([
     soft(() => db.listTasksDone(pet.id)),
     soft(() => db.listLogs(pet.id)),
@@ -80,6 +83,7 @@ export async function view() {
     graduated: journeyDay(pet.adopted_on, todayISO()).graduated,
     summary: { tasks: tasks.size, logs: logs.length, checks: checks.length },
     worry: worryChange(moods),
+    consented,
   });
 }
 

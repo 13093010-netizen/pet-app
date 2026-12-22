@@ -9,6 +9,7 @@ import { shell, topbar, disclaimer, toast, render, go, pointsBadge, flushToast, 
 import { needsInstallGuide } from './logic/install.js';
 import { unsubscribePush } from './push.js';
 import * as reminders from './views/reminders.js';
+import * as survey from './views/survey.js';
 import { errText } from './errors.js';
 import { esc, todayISO, store } from './util.js';
 import { carryOver } from './logic/assess.js';
@@ -30,7 +31,7 @@ import * as records from './views/records.js';
 
 export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
-const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records, reminders };
+const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records, reminders, survey };
 const SPLASH_MS = 1200;
 
 export async function loadPets(preferId) {

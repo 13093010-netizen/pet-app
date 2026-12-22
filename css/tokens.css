@@ -25,6 +25,11 @@
   --brand-google-red: #EA4335;
   --danger: #B3372B;     /* 錯誤訊息 */
 
+  /* 商店的造型插圖 */
+  --lilac: #E0BBFA;
+  --violet: #9B51E0;
+  --star-yellow: #FFE57A;
+
   /* 回顧畫面 */
   --chart-red: #E30B1D;       /* 體重曲線、吃藥按鈕 */
   --progress-green: #1E7A55;  /* 療程進度 */

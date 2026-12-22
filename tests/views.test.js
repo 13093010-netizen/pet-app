@@ -299,3 +299,50 @@ test('檔案與紀錄：建議區塊下面就有提示文字，頁尾也有', as
   assert.equal(html.split(DISCLAIMER).length - 1, 2);
   assert.ok(html.lastIndexOf(DISCLAIMER) > html.indexOf('之前的花費紀錄'));
 });
+
+test('個人設定：照設計稿的內容，加上提醒設定', async () => {
+  const settings = await load('settings');
+  const html = settings.settingsHtml({ pet: { id: 'p1', name: '<小橘>', adopted_on: '2026-12-16' }, points: 30, earned: 160, today: '2026-12-23', consent: true, contact: { name: '阿明', phone: '0912' } });
+  const order = ['新手飼主', 'Lv.2', '照顧&lt;小橘&gt;第 8 天', '升到 Lv.3', '還差 40 點', '&lt;小橘&gt;的檔案與紀錄', '緊急照顧人', '我的資料與隱私', '看看第 30 天（示意）', '提醒設定', '>刪除帳號<', '>新增帳號<', '>登出<'];
+  const at = order.map((t) => html.indexOf(t));
+  assert.ok(at.every((n, i) => n >= 0 && (i === 0 || n > at[i - 1])), String(at));
+  for (const href of ['#/records', '#/graduation', '#/reminders']) assert.ok(html.includes(`href="${href}"`), href);
+  assert.match(html, /value="阿明"/);
+  assert.match(html, /id="consent"[^>]*aria-pressed="true"/);
+});
+
+test('商店：沒有海報和品牌，有示意橫幅、進度和兩個點數項目', async () => {
+  const shop = await load('shop');
+  const html = shop.shopHtml({ points: 30, total: 2500, owned: ['sticker-fish'] });
+  for (const t of ['一起捐飼料給收容所（示意）', '大家累積到 1 萬點，就捐一袋飼料給收容所', '捐一餐給收容所', '150 點', '新手畢業證書', '300 點', '大頭貼', '大頭框', '主題', 'type="search"']) assert.ok(html.includes(t), t);
+  assert.doesNotMatch(html, /for Pets|報名|獎金|<img/);
+  assert.match(html, /width:25%/);
+  assert.match(html, /data-item="sticker-fish"[^>]*data-owned/);
+  assert.doesNotMatch(html, /data-item="sticker-bone"[^>]*data-owned/);
+  assert.match(shop.shopHtml({ total: 20000 }), /width:100%/);
+});
+
+test('問卷：先同意，再問三題；畢業問 30 天', async () => {
+  const survey = await load('survey');
+  const consent = survey.surveyHtml({ due: 7, consent: null });
+  for (const t of ['只有你自己看得到', 'type="checkbox"', '同意並開始', '不同意']) assert.ok(consent.includes(t), t);
+  assert.ok(!consent.includes('name="worry"'));
+  const form = survey.surveyHtml({ due: 7, consent: true });
+  for (const t of ['你現在對養牠有多擔心？', '這週有想過放棄嗎？', '遇到狀況時，你知道下一步嗎？', 'name="worry" value="5"', 'name="want_quit"', 'name="knows_next"']) assert.ok(form.includes(t), t);
+  assert.ok(survey.surveyHtml({ due: 30, consent: true }).includes('這 30 天有想過放棄嗎？'));
+  assert.ok(!survey.surveyHtml({ due: null, consent: true }).includes('name="worry"'));
+  assert.ok(survey.surveyHtml({ due: 7, consent: false }).includes('個人設定'));
+});
+
+test('主頁問卷橫幅只在該填時出現；畢業回顧沒同意就不直接問', async () => {
+  const home = await load('home');
+  const data = { pet: { id: 'p1', name: '小橘', species: 'cat' }, journey: { day: 7, graduated: false, label: 'DAY 7/30' }, points: 0 };
+  assert.match(home.homeHtml({ ...data, survey: 7 }), /href="#\/survey"/);
+  assert.doesNotMatch(home.homeHtml(data), /#\/survey/);
+  const graduation = await load('graduation');
+  const ask = graduation.graduationHtml({ pet: data.pet, graduated: true, consented: null, summary: { tasks: 0, logs: 0, checks: 0 }, worry: { first: null, latest: null, hasFinal: false } });
+  assert.doesNotMatch(ask, /data-worry/);
+  assert.match(ask, /href="#\/survey"/);
+  const declined = graduation.graduationHtml({ pet: data.pet, graduated: true, consented: false, summary: { tasks: 0, logs: 0, checks: 0 }, worry: { first: null, latest: null, hasFinal: false } });
+  assert.doesNotMatch(declined, /data-worry|#\/survey/);
+});

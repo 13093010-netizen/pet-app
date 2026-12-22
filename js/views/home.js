@@ -2,6 +2,7 @@
 import { shell, pointsBadge, petAvatar, toast, go } from '../ui.js';
 import { S } from '../state.js';
 import { journeyDay, weekLabel, dialDays, tasksFor, completeTask, localDone, POINTS_PER_TASK } from '../logic/journey.js';
+import { surveyDue, surveyedDays } from '../logic/wellbeing.js';
 import { graduationSeen } from './graduation.js';
 import { dueToday } from '../rules.js';
 import { errText } from '../errors.js';
@@ -46,7 +47,7 @@ const reminderRow = (r, today) => `<li${r.last_done === today ? ' class="is-done
   <span>${esc(r.title)}</span><time>${r.remind_time ? esc(r.remind_time.slice(0, 5)) : '今天'}</time>
 </li>`;
 
-export function homeHtml({ pet, journey, points, done = [], reminders = [], today = todayISO() }) {
+export function homeHtml({ pet, journey, points, done = [], reminders = [], survey = null, today = todayISO() }) {
   const { day, graduated, label } = journey;
   const tasks = graduated ? [] : tasksFor(pet.species, day);
   return shell(`<div class="home">
@@ -56,6 +57,7 @@ export function homeHtml({ pet, journey, points, done = [], reminders = [], toda
       <p class="home__title">${esc(pet.name)}和相遇的<br>${label}</p>
       ${pointsBadge(points)}
     </header>
+    ${survey ? `<a class="home__survey" href="#/survey">第 ${survey} 天的小問卷，花你 30 秒</a>` : ''}
     <p class="home__week">${graduated ? '陪伴期畢業了' : weekLabel(day)}</p>
     ${dial(journey, pet.name)}
     <div class="home__quick">
@@ -81,6 +83,12 @@ async function soft(load, fallback) {
   }
 }
 
+// 第 7 天前不用查資料庫；不同意的人不查也不問
+async function dueSurvey(db, day) {
+  if (!surveyDue(day, true, []) || await db.getConsent('mood') === false) return null;
+  return surveyDue(day, true, surveyedDays(await db.listMoods()));
+}
+
 let current; // 畫面上這隻寵物和第幾天，給 bind 用
 
 export async function view() {
@@ -100,8 +108,9 @@ export async function view() {
     soft(() => db.listReminders(pet.id), []),
   ]) : [S.points, [], []];
   S.points = points;
+  const survey = db ? await soft(() => dueSurvey(db, journey.day), null) : null;
   const done = [...rows.filter((r) => r.day === journey.day).map((r) => r.idx), ...localDone(store, pet.id, journey.day)];
-  return homeHtml({ pet, journey, points, done, reminders: reminders.filter((r) => dueToday(r, today)), today });
+  return homeHtml({ pet, journey, points, done, reminders: reminders.filter((r) => dueToday(r, today)), survey, today });
 }
 
 export function bind(root) {

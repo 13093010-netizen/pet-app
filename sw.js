@@ -1,6 +1,6 @@
 // Service worker：讓 App 可以加到主畫面，網路不穩時也能打開畫面
 // 修改 App 檔案後，把版本號 +1，手機才會拿到新版
-const VERSION = 'v17';
+const VERSION = 'v18';
 const SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   './js/db-mood.js',
   './js/errors.js',
   './js/icons.js',
+  './js/logic/account.js',
   './js/logic/ai-client.js',
   './js/logic/album.js',
   './js/logic/assess.js',
@@ -31,6 +32,7 @@ const SHELL = [
   './js/logic/result.js',
   './js/logic/route.js',
   './js/logic/safety.js',
+  './js/logic/wellbeing.js',
   './js/push.js',
   './js/rules.js',
   './js/state.js',
@@ -53,6 +55,7 @@ const SHELL = [
   './js/views/splash.js',
   './js/views/start.js',
   './js/views/struggle.js',
+  './js/views/survey.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

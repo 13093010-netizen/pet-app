@@ -146,16 +146,6 @@ export async function seedReminders(pet, today, plan) {
   return check(await sb.from('reminders').insert(rows.map((r) => ({ ...r, pet_id: pet.id }))));
 }
 
-// ---------- 心情自評 ----------
-export async function getMood(weekStart) {
-  return check(await sb.from('mood_checkins').select('*').eq('week_start', weekStart).maybeSingle());
-}
-// day 是第幾天量的（0、7、14、21、30），不給就不寫
-export async function saveMood(weekStart, mood, concern = null, day) {
-  const row = { week_start: weekStart, mood, concern, ...(day === undefined ? {} : { day }) };
-  return check(await sb.from('mood_checkins').upsert(row, { onConflict: 'owner_id,week_start' }).select().single());
-}
-
 // ---------- 準備度評估 ----------
 export async function saveReadiness(answers, score) {
   return check(await sb.from('readiness').insert({ answers, score }).select().single());
@@ -175,6 +165,31 @@ export async function listTasksDone(petId) {
 export async function pointsBalance() {
   return pointsSum(check(await sb.from('points_ledger').select('delta')));
 }
+// 點數的每一筆（算餘額、累積點數、已兌換的外觀）
+export async function pointsRows() {
+  return check(await sb.from('points_ledger').select('delta, reason'));
+}
+export async function donationTotal() {
+  const row = check(await sb.from('donation_progress').select('total').eq('id', 1).maybeSingle());
+  return Number(row?.total ?? 0);
+}
+export async function donatePoints(n) {
+  return check(await sb.rpc('donate_points', { n }));
+}
+export async function redeemCosmetic(item, cost) {
+  return check(await sb.rpc('redeem_cosmetic', { item, cost }));
+}
+
+// ---------- 同意紀錄 ----------
+// true 同意、false 不同意、null 還沒問過
+export async function getConsent(kind) {
+  return check(await sb.from('consents').select('granted').eq('kind', kind).maybeSingle())?.granted ?? null;
+}
+export async function saveConsent(kind, granted) {
+  const row = { kind, granted, updated_at: new Date().toISOString() };
+  return check(await sb.from('consents').upsert(row, { onConflict: 'user_id,kind' }));
+}
+
 export async function listMoods() {
   return check(await sb.from('mood_checkins').select('*').order('week_start'));
 }
