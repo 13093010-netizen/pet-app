@@ -127,6 +127,11 @@ function showResult(data) {
   go('#/help/result');
 }
 
+// 聊天裡打到緊急狀況時，打開同一張紅燈卡
+export function openEmergency(key, description) {
+  showResult(emergencyData(key, description));
+}
+
 export async function assess(category, answers, description, { triageAi = aiTriage } = {}) {
   const emergency = findEmergency(category, answers, description);
   if (emergency) return emergency;

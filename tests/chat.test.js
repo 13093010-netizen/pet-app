@@ -60,3 +60,22 @@ test('聊天畫面：結果卡摘要、輸入框、提示文字；沒有卡就�
   assert.doesNotMatch(await view.view('c1'), /<form/);
   S.pet = null;
 });
+
+test('聊天裡的緊急狀況：不呼叫 AI，回緊急泡泡和紅色按鈕', async () => {
+  const view = await import('../js/views/chat.js');
+  S.pet = pet;
+  view.rememberCard('c2', { petId: 'p1', card });
+  let calls = 0;
+  const chatAi = async () => { calls += 1; return { text: '多喝水' }; };
+  const talk = { card, history: [], closed: false };
+  assert.deepEqual(await view.respond(talk, '牠在抽搐', { chatAi }),
+    { role: 'ai', text: '這聽起來是緊急狀況，請立刻就醫。', emergency: 'seizure', question: '牠在抽搐' });
+  assert.equal((await view.respond(talk, '牠被車撞了', { chatAi })).emergency, 'critical');
+  assert.equal(calls, 0);
+  assert.deepEqual(talk.history, []);
+  assert.deepEqual(await view.respond(talk, '一天要喝多少', { chatAi }), { role: 'ai', text: '多喝水' });
+  assert.equal(calls, 1);
+  assert.equal(talk.history.length, 2);
+  assert.match(view.bubble({ role: 'ai', text: 'x', emergency: 'seizure' }, 3), /<button[^>]*btn--danger[^>]*data-emergency="3"/);
+  S.pet = null;
+});
