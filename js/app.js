@@ -33,7 +33,8 @@ import * as trend from './views/trend.js';
 export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
 const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records, reminders, survey, trend };
-const SPLASH_MS = 1200;
+// Logo 頁至少停留 2.5 秒，點一下可以提早跳過
+const SPLASH_MS = 2500;
 let petsLoaded = false; // 讀取失敗時不能當成「沒有寵物」
 
 export async function loadPets(preferId) {
