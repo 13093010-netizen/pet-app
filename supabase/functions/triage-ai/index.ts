@@ -55,12 +55,19 @@ async function askGemini(apiKey: string, model: string, mode: Mode, messages: Me
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
       body: JSON.stringify(toGemini(mode, messages)),
       signal: controller.signal,
     });
+    let res = await call();
+    // 免費額度偶爾回 503（伺服器忙），等一下再試一次；仍在同一個 8 秒逾時內
+    if (res.status === 503) {
+      await res.body?.cancel();
+      await new Promise((r) => setTimeout(r, 600));
+      res = await call();
+    }
     if (!res.ok) {
       // Google 的錯誤說明（不含金鑰），方便找原因
       console.error('gemini status', res.status, (await res.text().catch(() => '')).slice(0, 300));

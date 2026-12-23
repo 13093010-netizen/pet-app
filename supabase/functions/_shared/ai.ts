@@ -7,8 +7,8 @@ export type Triage = { level: string; reasons: string[]; todo: string[]; see_vet
 export type Chat = { text: string } | { refused: true };
 
 export const MODEL = 'claude-haiku-4-5';
-// Gemini 免費額度用的模型；可用 GEMINI_MODEL 這個 secret 換掉
-export const GEMINI_MODEL = 'gemini-flash-latest';
+// Gemini 免費額度用的模型（Lite 版回得快，才趕得上 8 秒逾時）；可用 GEMINI_MODEL 這個 secret 換掉
+export const GEMINI_MODEL = 'gemini-flash-lite-latest';
 export const TIMEOUT_MS = 8000;
 
 // 下面兩份資料抄自 js/logic/safety.js 與 js/content.js，tests/ai-client.test.js 會比對
