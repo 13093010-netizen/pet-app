@@ -56,7 +56,7 @@ export function homeHtml({ pet, journey, points, done = [], reminders = [], surv
     <h1 class="sr-only">主頁</h1>
     <header class="home__head">
       <a href="#/start" aria-label="${esc(pet.name)}的相遇頁，可以換照片">${petAvatar(pet, 54, cosmetics.frame)}</a>
-      <p class="home__title">${esc(pet.name)}${stickerHtml(cosmetics.sticker)}和相遇的<br>${label}</p>
+      <p class="home__title">${esc(pet.name)}${stickerHtml(cosmetics.sticker)}和相遇的<br><span class="home__day">${label}</span></p>
       ${pointsBadge(points)}
     </header>
     ${survey ? `<a class="home__survey" href="#/survey">第 ${survey} 天的小問卷，花你 30 秒</a>` : ''}

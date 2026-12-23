@@ -198,6 +198,8 @@ test('主頁：標題、點數、轉盤、三個快捷鍵、任務與提醒；�
   for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '第 1 週・適應新家', 'href="#/record/urine"', 'href="#/record/food"', 'href="#/record/water"', 'href="#/record/weight"',
     '>小便<', '>食量<', '>飲水<', '今天的任務', '量體重並記錄', '查好附近的動物醫院', '+10', '今天的提醒', '餵早餐', '08:00']) assert.ok(html.includes(t), t);
   assert.ok(!html.includes('+20'));
+  // QA 2026-12-23：窄螢幕時「DAY 6/30」不能被拆成兩行
+  assert.match(html, /<span class="home__day">DAY 6\/30<\/span>/);
   assert.equal([...html.matchAll(/data-task="\d"/g)].length, 3);
   assert.match(html, /data-task="0" aria-pressed="true"/);
   const daily = home.homeHtml({ ...data, journey: { day: 40, graduated: true, label: '日常模式' }, reminders: [] });
