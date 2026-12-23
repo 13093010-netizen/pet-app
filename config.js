@@ -7,7 +7,7 @@ export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdX
 
 // AI Edge Function 的網址（部署後填 https://<專案代碼>.supabase.co/functions/v1/triage-ai）。
 // 留空代表只用規則判斷。AI 服務的金鑰只放在 Supabase secret，不要寫在這裡。
-export const AI_ENDPOINT = '';
+export const AI_ENDPOINT = 'https://qrgfnsiptdvynistjjqt.supabase.co/functions/v1/triage-ai';
 
 // Web Push 的 VAPID 公鑰（私鑰只放 Supabase secret）。留空代表不推播，提醒仍顯示在主頁。
 export const VAPID_PUBLIC_KEY = '';

@@ -137,3 +137,16 @@ test('伺服器端抄的禁用字與費用區間和網頁一致', async () => {
   assert.ok(server.includes(COST_NOTE));
   for (const { name } of COST_SOURCES) assert.ok(server.includes(name), name);
 });
+
+// 2026-12-23：改用 Gemini 免費額度時，送出的格式和安全規則不變
+test('Gemini 請求：同一份系統提示、角色轉換、只回 JSON', async () => {
+  const { toGemini, systemPrompt, readReply } = await import('../supabase/functions/_shared/ai.ts');
+  const g = toGemini('chat', [{ role: 'user', content: '牠不吃飯' }, { role: 'assistant', content: '{}' }, { role: 'user', content: '還是不吃' }]);
+  assert.equal(g.systemInstruction.parts[0].text, systemPrompt('chat'));
+  assert.deepEqual(g.contents.map((c) => c.role), ['user', 'model', 'user']);
+  assert.equal(g.contents[2].parts[0].text, '還是不吃');
+  assert.equal(g.generationConfig.responseMimeType, 'application/json');
+  // Gemini 的回覆一樣要過禁用字和格式檢查
+  assert.deepEqual(readReply('chat', '{"text":"牠沒事"}'), { reason: 'banned' });
+  assert.deepEqual(readReply('triage', '{"level":"orange","reasons":[],"todo":[],"see_vet_if":[]}'), { reason: 'error' });
+});

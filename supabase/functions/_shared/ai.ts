@@ -7,6 +7,8 @@ export type Triage = { level: string; reasons: string[]; todo: string[]; see_vet
 export type Chat = { text: string } | { refused: true };
 
 export const MODEL = 'claude-haiku-4-5';
+// Gemini 免費額度用的模型；可用 GEMINI_MODEL 這個 secret 換掉
+export const GEMINI_MODEL = 'gemini-flash-latest';
 export const TIMEOUT_MS = 8000;
 
 // 下面兩份資料抄自 js/logic/safety.js 與 js/content.js，tests/ai-client.test.js 會比對
@@ -115,4 +117,13 @@ export function readReply(mode: Mode, text: string): { result: Triage | Chat } |
   if (!isStrings(reasons) || !isStrings(todo) || !isStrings(see_vet_if)) return { reason: 'error' };
   if ([...reasons, ...todo, ...see_vet_if].some(hasBanned)) return { reason: 'banned' };
   return { result: { level, reasons, todo, see_vet_if } };
+}
+
+// 轉成 Gemini generateContent 的格式：assistant 叫 model；要求只回 JSON
+export function toGemini(mode: Mode, messages: Message[]) {
+  return {
+    systemInstruction: { parts: [{ text: systemPrompt(mode) }] },
+    contents: messages.map(({ role, content }) => ({ role: role === 'assistant' ? 'model' : 'user', parts: [{ text: content }] })),
+    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1000, temperature: 0.2 },
+  };
 }

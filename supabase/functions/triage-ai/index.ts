@@ -1,9 +1,9 @@
-// Edge Function：驗證登入 → 檢查每日用量 → 呼叫 Claude → 過濾後回傳。
+// Edge Function：驗證登入 → 檢查每日用量 → 呼叫 AI（有 GEMINI_API_KEY 用 Gemini 免費額度，否則用 Claude）→ 過濾後回傳。
 // 回應：{ result } 或 { rulesOnly: true, reason: 'quota'|'timeout'|'banned'|'error' }
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  MODEL, readReply, systemPrompt, TIMEOUT_MS, toRequest,
+  GEMINI_MODEL, MODEL, readReply, systemPrompt, TIMEOUT_MS, toGemini, toRequest,
 } from '../_shared/ai.ts';
 import type { Message, Mode } from '../_shared/ai.ts';
 
@@ -50,11 +50,42 @@ async function askClaude(apiKey: string, mode: Mode, messages: Message[]) {
   }
 }
 
+// Google Gemini（AI Studio 免費額度）。回覆一樣經過 readReply 檢查格式和禁用字
+async function askGemini(apiKey: string, model: string, mode: Mode, messages: Message[]) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+      body: JSON.stringify(toGemini(mode, messages)),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      console.error('gemini status', res.status);
+      return rulesOnly(res.status === 429 ? 'quota' : 'error');
+    }
+    const data = await res.json();
+    const text = (data.candidates?.[0]?.content?.parts ?? [])
+      .map((part: { text?: string }) => part.text ?? '')
+      .join('');
+    const reply = readReply(mode, text);
+    return 'result' in reply ? json(reply) : rulesOnly(reply.reason);
+  } catch (error) {
+    if (controller.signal.aborted) return rulesOnly('timeout');
+    console.error('gemini call failed', error);
+    return rulesOnly('error');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function handle(req: Request) {
+  const geminiKey = Deno.env.get('GEMINI_API_KEY');
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   const url = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  if (!apiKey || !url || !anonKey) return rulesOnly('error', 500);
+  if (!(geminiKey || apiKey) || !url || !anonKey) return rulesOnly('error', 500);
 
   const authorization = req.headers.get('Authorization') ?? '';
   const token = authorization.replace(/^Bearer\s+/i, '');
@@ -77,7 +108,11 @@ async function handle(req: Request) {
   if (claimError) return rulesOnly('error');
   if (claimed !== true) return rulesOnly('quota');
 
-  return await askClaude(apiKey, request.mode, request.messages);
+  if (geminiKey) {
+    const model = Deno.env.get('GEMINI_MODEL') || GEMINI_MODEL;
+    return await askGemini(geminiKey, model, request.mode, request.messages);
+  }
+  return await askClaude(apiKey!, request.mode, request.messages);
 }
 
 Deno.serve(async (req: Request) => {
