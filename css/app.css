@@ -290,9 +290,9 @@ a.btn { flex-shrink: 0; }
 /* ---------- 紀錄（紀錄.png） ---------- */
 .sheet-page { display: flex; flex-direction: column; min-height: 874px; background: var(--cream); }
 @media (max-width: 500px) { .sheet-page { min-height: 100dvh; } }
-/* 從主頁打開時：主頁留在後面，面板貼在下方，不加灰色遮罩 */
+/* 從主頁打開時：主頁留在後面並變暗，面板貼在下方 */
 .sheet-behind + .phone { position: fixed; inset: 0 0 auto; z-index: 20; height: 100dvh; min-height: 0; margin: 0 auto; width: min(var(--phone-width), 100%); background: none; border-radius: 0; }
-.sheet-behind + .phone .sheet-page { min-height: 100%; background: none; }
+.sheet-behind + .phone .sheet-page { min-height: 100%; background: var(--scrim); }
 .sheet-page__out { flex: 1; min-height: 80px; }
 .sheet { background: var(--pink-100); }
 .sheet__head { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 99px; background: var(--olive-300); }
