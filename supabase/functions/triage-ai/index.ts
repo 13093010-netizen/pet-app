@@ -62,14 +62,20 @@ async function askGemini(apiKey: string, model: string, mode: Mode, messages: Me
       signal: controller.signal,
     });
     if (!res.ok) {
-      console.error('gemini status', res.status);
+      // Google 的錯誤說明（不含金鑰），方便找原因
+      console.error('gemini status', res.status, (await res.text().catch(() => '')).slice(0, 300));
       return rulesOnly(res.status === 429 ? 'quota' : 'error');
     }
     const data = await res.json();
-    const text = (data.candidates?.[0]?.content?.parts ?? [])
+    const candidate = data.candidates?.[0];
+    // 思考用的部分（thought）不算回答
+    const text = (candidate?.content?.parts ?? [])
+      .filter((part: { thought?: boolean }) => !part.thought)
       .map((part: { text?: string }) => part.text ?? '')
       .join('');
     const reply = readReply(mode, text);
+    // 只記錄結束原因和長度，不記錄內容
+    if (!('result' in reply)) console.error('gemini reply rejected', reply.reason, candidate?.finishReason, text.length);
     return 'result' in reply ? json(reply) : rulesOnly(reply.reason);
   } catch (error) {
     if (controller.signal.aborted) return rulesOnly('timeout');

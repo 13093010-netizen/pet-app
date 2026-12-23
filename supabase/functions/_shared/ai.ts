@@ -124,6 +124,7 @@ export function toGemini(mode: Mode, messages: Message[]) {
   return {
     systemInstruction: { parts: [{ text: systemPrompt(mode) }] },
     contents: messages.map(({ role, content }) => ({ role: role === 'assistant' ? 'model' : 'user', parts: [{ text: content }] })),
-    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1000, temperature: 0.2 },
+    // 新的 Gemini 模型會先「思考」，思考也算在輸出上限裡，所以上限要留大一點
+    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.2 },
   };
 }
