@@ -78,3 +78,10 @@ Deviations (kept on purpose):
 - 語音結果 shows the light (綠燈/黃燈) above the advice and adds 「看完整建議卡」 and the disclaimer; red results skip this page and open the red card directly.
 - 求助 keeps the 緊急狀況 pill, 用打字的 link and 我有點撐不下去了 link (earlier user decisions).
 - The status bar (9:41) in the frames is the phone's own; not drawn.
+
+## Prototype flows checked (Figma proto, 2026-12-23)
+- Logo起始頁 click → 登入頁: tapping the splash now skips the wait.
+- 主業 小便/食量/飲水 → OPEN_OVERLAY 紀錄 (home stays behind, no grey); 紀錄 → back to 主業.
+- 商店 banner drag → next poster: now 3 swipeable cards of our own (no brand) with dots. Search box → phone keyboard (native).
+- 求助 mic → 聆聽中; 說完了 → 語音結果; 取消 / 回到求助 → 求助; 再說一次 → 聆聽中.
+- Deviation: 開始畫面 back goes to 主頁 (the prototype goes to 登入頁, but the user is already signed in there).

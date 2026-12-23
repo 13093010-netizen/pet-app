@@ -77,12 +77,25 @@ export function shopHtml({ points = 0, total = 0, owned = [], equipped = {} }) {
     <label class="shop__search">${svg('<circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M17 17l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>', '0 0 24 24')}
       <span class="sr-only">搜尋商店</span><input type="search" id="search" autocomplete="off"></label>
     <h2 class="sr-only">本期活動海報</h2>
-    <section class="banner">
-      <h3>一起捐飼料給收容所（示意）</h3>
-      <div class="banner__bar" role="progressbar" aria-label="捐給收容所（示意）" aria-valuemin="0" aria-valuemax="${GOAL}" aria-valuenow="${esc(Math.min(total, GOAL))}"><span style="width:${percent}%"></span></div>
-      <p class="banner__count"><b>${Number(total).toLocaleString('zh-TW')}</b> / 10,000 點</p>
-      <p>大家累積到 1 萬點，就捐一袋飼料給收容所</p>
-    </section>
+    <div class="banners" id="banners" aria-roledescription="輪播" aria-label="本期活動">
+      <section class="banner" aria-label="第 1 張，共 3 張">
+        <h3>一起捐飼料給收容所（示意）</h3>
+        <div class="banner__bar" role="progressbar" aria-label="捐給收容所（示意）" aria-valuemin="0" aria-valuemax="${GOAL}" aria-valuenow="${esc(Math.min(total, GOAL))}"><span style="width:${percent}%"></span></div>
+        <p class="banner__count"><b>${Number(total).toLocaleString('zh-TW')}</b> / 10,000 點</p>
+        <p>大家累積到 1 萬點，就捐一袋飼料給收容所</p>
+      </section>
+      <section class="banner" aria-label="第 2 張，共 3 張">
+        <h3>新手畢業證書</h3>
+        <p class="banner__big">陪伴 30 天</p>
+        <p>走完 30 天的陪伴期，就能用點數領取自己的畢業證書</p>
+      </section>
+      <section class="banner" aria-label="第 3 張，共 3 張">
+        <h3>每天的任務都能拿點數</h3>
+        <p class="banner__big">+10 / +20</p>
+        <p>完成主頁的「今天的任務」，點數可以換大頭貼、大頭框和主題</p>
+      </section>
+    </div>
+    <div class="banners__dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     <section class="week"><h2>本週活動：一起捐飼料</h2><p>大家累積到 1 萬點，就捐一袋飼料給收容所</p></section>
     <div class="shop__perks">
       ${perk('donate', ICON_BOWL, '捐一餐給收容所', '點數換成飼料捐出', MEAL)}
@@ -134,6 +147,14 @@ export async function view() {
 
 export function bind(root) {
   if (missing) toast(SOON);
+
+  // 活動海報可以左右滑（Figma 原型：拖曳換下一張），下面的點跟著換
+  const track = root.querySelector('#banners');
+  const dots = root.querySelectorAll('.banners__dots i');
+  track.addEventListener('scroll', () => {
+    const n = Math.round(track.scrollLeft / track.clientWidth);
+    dots.forEach((d, i) => d.classList.toggle('on', i === n));
+  }, { passive: true });
 
   let busy = false;
   // 花點數：先看夠不夠，再問一次，成功後重畫（點數和進度都會變）

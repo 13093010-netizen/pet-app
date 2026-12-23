@@ -105,7 +105,11 @@ async function boot() {
   if (!db.configured) {
     return render(shell(`${topbar('尚未設定資料庫')}<section class="card"><p>請在 config.js 填入 Supabase 的網址和金鑰，再重新整理。</p></section>`));
   }
-  const shown = new Promise((done) => setTimeout(done, SPLASH_MS));
+  // 點一下 Logo 就跳過（Figma 原型：Logo起始頁 點擊 → 登入頁）
+  const shown = new Promise((done) => {
+    setTimeout(done, SPLASH_MS);
+    document.getElementById('app').addEventListener('click', done, { once: true });
+  });
   try {
     S.session = await db.getSession();
     if (S.session) {
