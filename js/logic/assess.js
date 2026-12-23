@@ -1,19 +1,10 @@
-// 飼養準備度評估：題目分支、計分、補救清單、未登入時的暫存
+// 飼養準備度評估：計分、補救清單、存進帳號前的暫存
 // 只給建議，不擋人：結果沒有任何「不能繼續」的欄位。
 
 import { READINESS_QUESTIONS } from '../content.js';
 import { saveMoodDay } from '../db-mood.js';
 
-const UNDECIDED = '還沒決定';
 const PENDING_KEY = 'pendingAssessment';
-
-// 牠已經到家，就不會再問「還沒決定」（它排在最後，其他選項的 index 不變）
-export function questionsFor(arrived) {
-  if (!arrived) return READINESS_QUESTIONS;
-  return READINESS_QUESTIONS.map((q) => (q.key === 'species'
-    ? { ...q, opts: q.opts.filter(([label]) => label !== UNDECIDED) }
-    : q));
-}
 
 // answers 是 { 題目 key: 選項 index }。跳過（沒作答）的題目不計分，但每題都列進補救清單。
 // 高風險、或得分不到該題滿分六成的答案會進補救清單
@@ -100,7 +91,7 @@ export async function setMoodConsent(db, granted, saveDay = saveOn) {
 }
 
 // 登入後把做完的評估存進帳號：準備度一筆；擔心程度要同意後才記為第 0 天。
-// 暫存格式：{ arrived, answers, worry, done, readinessSaved }。回傳有沒有存東西。
+// 暫存格式：{ answers, worry, done, readinessSaved }。回傳有沒有存東西。
 let carrying = null; // 啟動和登入事件可能同時呼叫
 
 export function carryOver(db, today, saveDay = saveOn) {
@@ -113,7 +104,7 @@ async function carry(db, today, saveDay) {
   if (data?.done) {
     const answers = data.answers ?? {};
     if (!data.readinessSaved) {
-      await db.saveReadiness({ arrived: data.arrived, ...answers }, scoreAssessment(answers).percent);
+      await db.saveReadiness(answers, scoreAssessment(answers).percent);
       pendingAssessment.save({ ...data, readinessSaved: true });
     }
     if (data.worry) pendingWorry.save({ score: data.worry, date: today });

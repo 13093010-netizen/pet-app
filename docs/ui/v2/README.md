@@ -51,7 +51,7 @@ Bottom nav order (icons): 主頁 · 商店 · 求助 (centre, ! in circle) · �
 - Text fixes: Q8 adds 「或感情變化」 (exact text above); result button reads 「看評估建議」 (not AI).
 - Missing screens are drawn by us in the same style (pills, cream, pink/olive), each listed in reports:
   - 到家日期 field on 建立檔案 (date input, under 體重)
-  - Branch question before Q1: 「牠已經到家了嗎？」 已經到家 / 還沒，正在準備 (same layout as 評估測驗, progress hidden)
+  - (Removed 2026-12-23) The 「牠已經到家了嗎？」 branch question. Flow is now splash → 登入頁; after login a user without a pet takes 評估測驗1–8, a user with a pet goes to `#/home`.
   - Worry question after Q8: 「你現在對養牠有多擔心？」 1–5 pills (1 不擔心 … 5 非常擔心)
   - 求助: red emergency pill above 常見問題 「緊急狀況」 (抽搐/呼吸困難/誤食/貓咪不尿尿/持續嘔吐) and a text link 「我有點撐不下去了」 under 之前的建議
   - Result card (green/yellow/red), AI chat, reminder settings, consent + survey, graduation

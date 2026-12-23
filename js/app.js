@@ -3,7 +3,7 @@
 // 每個畫面是 js/views/ 裡的一個模組：view(arg) 回傳 HTML，bind(root, arg) 掛事件。
 // =========================================================
 import * as db from './db.js';
-import { parseRoute, guard } from './logic/route.js';
+import { parseRoute, guard, landing } from './logic/route.js';
 import { S, setPets, clearUser } from './state.js';
 import { shell, topbar, disclaimer, toast, render, go, pointsBadge, flushToast, showInstallGuide } from './ui.js';
 import { needsInstallGuide } from './logic/install.js';
@@ -12,7 +12,7 @@ import * as reminders from './views/reminders.js';
 import * as survey from './views/survey.js';
 import { errText } from './errors.js';
 import { esc, todayISO, store } from './util.js';
-import { carryOver, pendingWorry } from './logic/assess.js';
+import { carryOver, pendingAssessment, pendingWorry } from './logic/assess.js';
 import * as splash from './views/splash.js';
 import * as start from './views/start.js';
 import * as auth from './views/auth.js';
@@ -33,9 +33,11 @@ export { shell, topbar, disclaimer, toast, render, go, pointsBadge };
 
 const VIEWS = { start, auth, home, shop, help, review, settings, assess, pet: petForm, struggle, chat, graduation, record, records, reminders, survey };
 const SPLASH_MS = 1200;
+let petsLoaded = false; // 讀取失敗時不能當成「沒有寵物」
 
 export async function loadPets(preferId) {
   setPets(await db.listPets(), preferId);
+  petsLoaded = true;
 }
 
 // 登入後把註冊前做完的評估存進帳號。失敗就留著暫存，下次再試
@@ -48,18 +50,15 @@ async function carryAssessment() {
   }
 }
 
-// 剛帶上評估、還沒有寵物 → 接著建立檔案
-const landing = (carried) => (S.pets.length ? '#/home' : carried ? '#/pet/new' : '#/start');
-
 let latest = 0; // 畫面載入比較慢時，只畫最後一次要求的那個
 
-async function route(booting = false) {
+async function route() {
   const ticket = ++latest;
   const { name, params } = parseRoute(location.hash);
   document.getElementById('toast')?.classList.remove('show');
 
-  const to = guard(name, { loggedIn: Boolean(S.session), booting });
-  if (to) return booting ? location.replace(to) : go(to);
+  const to = guard(name, { loggedIn: Boolean(S.session), hasPet: petsLoaded ? S.pets.length > 0 : undefined });
+  if (to) return location.replace(to); // replace：按返回不會又被帶回來
 
   const screen = VIEWS[name] || home;
   const arg = params.join('/') || undefined;
@@ -84,10 +83,13 @@ function onSession(session) {
     // 在 onAuthStateChange 的回呼裡直接呼叫資料庫會卡住，所以延後執行
     setTimeout(async () => {
       try { await loadPets(); } catch (err) { console.error(err); }
-      go(landing(await carryAssessment()));
+      const carried = await carryAssessment();
+      go(landing({ hasPet: S.pets.length > 0, carried }));
     }, 0);
   } else if (!session && was) {
     clearUser();
+    petsLoaded = false;
+    pendingAssessment.clear();
     pendingWorry.clear(); // 不要帶到下一個登入的人身上
     unsubscribePush();
     go('#/auth');
@@ -116,7 +118,7 @@ async function boot() {
   await shown;
   db.onAuthChange(onSession);
   window.addEventListener('hashchange', () => route());
-  route(true);
+  route();
   guideInstall();
 }
 

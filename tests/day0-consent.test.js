@@ -13,7 +13,7 @@ function setup(consent) {
   };
   const saveDay = async (fields, date) => { saved.push({ ...fields, date }); return true; };
   pendingWorry.clear();
-  pendingAssessment.save({ arrived: false, answers: {}, worry: 4, done: true });
+  pendingAssessment.save({ answers: {}, worry: 4, done: true });
   return { db, saveDay, saved };
 }
 

@@ -15,11 +15,16 @@ export function parseRoute(hash) {
   return { name, params };
 }
 
-const PUBLIC = new Set(['auth', 'assess']); // 不用登入就能看的畫面
+// 回傳要改去的網址；null 代表可以直接看。沒登入只看得到登入畫面
+// hasPet 是 undefined 代表寵物資料還沒讀到，不據此換畫面
+export function guard(name, { loggedIn, hasPet }) {
+  if (!loggedIn) return name === 'auth' ? null : '#/auth';
+  if (name === 'auth') return '#/home';
+  return name === 'home' && hasPet === false ? '#/assess/1' : null;
+}
 
-// 回傳要改去的網址；null 代表可以直接看。booting 是 App 剛打開的那一次
-export function guard(name, { loggedIn, booting = false }) {
-  if (loggedIn) return name === 'auth' ? '#/home' : null;
-  if (PUBLIC.has(name)) return null;
-  return booting ? '#/assess/0' : '#/auth';
+// 登入或註冊後的第一個畫面。carried：剛把做完的評估存進帳號，接著建立檔案
+export function landing({ hasPet, carried }) {
+  if (hasPet) return '#/home';
+  return carried ? '#/pet/new' : '#/assess/1';
 }

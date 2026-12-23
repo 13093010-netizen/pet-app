@@ -228,9 +228,6 @@ export const READINESS_QUESTIONS = [
   },
 ];
 
-// 到家與否的分支題（不計分）
-export const ARRIVAL_QUESTION = { q: '牠已經到家了嗎？', opts: ['已經到家', '還沒，正在準備'] };
-
 // 擔心程度：不計分，存成第 0 天的數值
 export const WORRY_QUESTION = { key: 'worry', q: '你現在對養牠有多擔心？', min: 1, max: 5 };
 

@@ -1,13 +1,12 @@
-// 飼養前準備度評估（不用登入）：#/assess/0 到家了嗎、/1～/8 題目、/worry 擔心程度、/result 結果
+// 飼養前準備度評估（登入後、建立檔案前）：#/assess/1～/8 題目、/worry 擔心程度、/result 結果
 // 作答存在 pendingAssessment，重新整理不會不見
 import { shell, disclaimer, toast, toastAfterNav, go } from '../ui.js';
-import { ARRIVAL_QUESTION, WORRY_QUESTION } from '../content.js';
-import { questionsFor, scoreAssessment, pendingAssessment, carryOver } from '../logic/assess.js';
-import { S } from '../state.js';
+import { READINESS_QUESTIONS, WORRY_QUESTION } from '../content.js';
+import { scoreAssessment, pendingAssessment, carryOver } from '../logic/assess.js';
 import { esc, todayISO } from '../util.js';
 
-const TOTAL = questionsFor(false).length;
-const START = '#/assess/0';
+const TOTAL = READINESS_QUESTIONS.length;
+const START = '#/assess/1';
 
 const draft = () => {
   const data = pendingAssessment.load();
@@ -16,8 +15,6 @@ const draft = () => {
 
 // 網址 → 目前這一步；不該出現的步驟回傳要改去的網址
 function stepOf(arg, data) {
-  if (arg === undefined || arg === '0') return { step: 0 };
-  if (data.arrived === undefined) return { redirect: START };
   if (arg === 'result') return data.done ? { step: 'result' } : { redirect: START };
   if (arg === 'worry') return { step: 'worry' };
   const n = Number(arg);
@@ -26,14 +23,6 @@ function stepOf(arg, data) {
 
 // 題目內容：標題、說明、選項 [值, 文字]、目前選的值
 function screenOf(step, data) {
-  if (step === 0) {
-    return {
-      q: ARRIVAL_QUESTION.q,
-      opts: ARRIVAL_QUESTION.opts.map((label, i) => [i, label]),
-      picked: data.arrived === undefined ? undefined : Number(!data.arrived),
-      next: '下一題',
-    };
-  }
   if (step === 'worry') {
     const { q, min, max } = WORRY_QUESTION;
     const word = { [min]: ' 不擔心', [max]: ' 非常擔心' };
@@ -44,7 +33,7 @@ function screenOf(step, data) {
       next: '看評估建議',
     };
   }
-  const question = questionsFor(data.arrived)[step - 1];
+  const question = READINESS_QUESTIONS[step - 1];
   return {
     q: question.q,
     help: question.help,
@@ -74,7 +63,6 @@ function quiz(step, data) {
         <button type="button" class="quiz__skip" id="skip">先跳過</button>
         <button type="submit" class="btn btn--primary">${s.next}</button>
       </div>
-      ${step === 0 && !S.session ? '<a class="quiz__login" href="#/auth/login">已經有帳號？登入</a>' : ''}
     </form>
   </div>`;
 }
@@ -119,16 +107,15 @@ export async function view(arg) {
 // value 是 null 代表跳過
 function answer(step, value) {
   const data = draft();
-  const before = JSON.stringify([data.arrived, data.answers, data.worry]);
-  if (step === 0) data.arrived = value === 0; // 跳過就當還沒到家，保留全部選項
-  else if (step === 'worry') data.worry = value;
+  const before = JSON.stringify([data.answers, data.worry]);
+  if (step === 'worry') data.worry = value;
   else {
-    const question = questionsFor(data.arrived)[step - 1];
+    const question = READINESS_QUESTIONS[step - 1];
     if (value === null) delete data.answers[question.key];
     else data.answers[question.key] = value;
   }
   // 改過答案：要重新走到最後才算做完，也要重新上傳
-  if (JSON.stringify([data.arrived, data.answers, data.worry]) !== before) {
+  if (JSON.stringify([data.answers, data.worry]) !== before) {
     data.done = false;
     data.readinessSaved = false;
   }
@@ -139,7 +126,6 @@ function answer(step, value) {
 }
 
 async function makePlan(button) {
-  if (!S.session) return go('#/auth/signup'); // 註冊成功後由 app.js 帶上評估
   button.disabled = true;
   try {
     await carryOver(await import('../db.js'), todayISO());
