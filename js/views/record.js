@@ -42,7 +42,16 @@ export async function view(arg) {
       console.error(err);
     }
   }
-  return recordHtml(key);
+  // 面板後面是主頁本身（不是灰色遮罩），只能看、不能按
+  let behind = '';
+  if (S.pet) {
+    try {
+      behind = await (await import('./home.js')).view();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  return `${behind ? `<div class="sheet-behind" inert aria-hidden="true">${behind}</div>` : ''}${recordHtml(key)}`;
 }
 
 async function save(key, level, amount) {
