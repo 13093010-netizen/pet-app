@@ -22,6 +22,9 @@ const SWALLOW = new RegExp(`${VERB}${near(6)}(${OBJECTS})`);
 // 東西寫在動作前面：「漂白水被牠喝掉了」
 const SWALLOWED = new RegExp(`${VERB}(到|了|掉|下|進|斷)`);
 
+// 正在吃醫生開的藥
+const PRESCRIBED = /(有在|正在|在|按時|定時|每天)(吃|餵)藥|吃藥中|獸醫開的藥|(?<![我你他她人媽爸])醫生開的藥|餵藥/g;
+
 const VOMIT = '吐(?!舌)'; // 「吐舌頭」不是嘔吐
 
 // 次數。「三四次」「十幾次」「第五次」整串抓出來，裡面有三以上或「幾、多」就算
@@ -45,8 +48,12 @@ const PATTERNS = [
     '窒息', '噎', '哽住', '卡(住|在|到)(喉嚨|氣管)', '(喉嚨|氣管)(被)?(東西)?卡',
     `(張|開)(開)?著?(口|嘴巴?)${near(2)}(呼吸|喘)`, `嘴巴?[張開]${near(4)}(呼吸|喘)`,
     `(舌頭?|牙齦|嘴唇|嘴巴)${near(3)}(紫|(發|變)(白|青|黑))`)],
-  ['ingestion', (text) => /誤食|誤吞|誤喝|中毒|吞了|吞下|吞進/.test(text) || SWALLOW.test(text)
-    || (SWALLOWED.test(text) && new RegExp(OBJECTS).test(text))],
+  ['ingestion', (text) => {
+    if (/誤食|誤吞|誤喝|中毒|吞了|吞下|吞進/.test(text)) return true;
+    // 照醫生開的藥在吃（吃藥中、按時餵藥）不算；拿掉這些說法後還有別的東西才算
+    const rest = text.replace(PRESCRIBED, '');
+    return SWALLOW.test(rest) || (SWALLOWED.test(rest) && new RegExp(OBJECTS).test(rest));
+  }],
   ['cat_no_urine', any(`(沒|無法|不能|尿不|排不)${near(4)}(尿|小便|小號)`, '(尿|小便|小號)不(太|大)?(出|了|下)', '不尿尿', '尿閉',
     `(排尿|小便|尿尿|小號)${near(2)}(困難|痛苦)`, '尿道(被)?(塞|阻)', `尿${near(3)}滴`,
     `一直(跑|去|蹲|進|往)${near(3)}(砂盆|廁所)`, `砂盆${near(4)}(沒|蹲很久)`)],

@@ -25,3 +25,4 @@ node_modules/
 .comet-state-transaction.json
 # <<< Comet managed project state <<<
 .superpowers/
+.gstack/

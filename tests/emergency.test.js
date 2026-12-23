@@ -150,3 +150,13 @@ test('狗尿不出來的原因不寫貓咪', () => {
   assert.doesNotMatch(emergencyResult('cat_no_urine', 'dog').reasons[0], /貓/);
   assert.match(emergencyResult('cat_no_urine', 'cat').reasons[0], /貓咪/);
 });
+
+// QA 2026-12-23：照醫生開的藥在吃，不是誤食
+test('正在吃醫生開的藥不算誤食，吃到別人的藥還是算', () => {
+  for (const text of ['牠在吃藥中', '最近有在吃藥，精神還可以', '每天按時餵藥', '醫生開的藥吃完了', '吃藥中食慾比較差']) {
+    assert.notEqual(detectEmergency(text), 'ingestion', text);
+  }
+  for (const text of ['吃了我的藥', '不小心吃到藥', '吃了一顆止痛藥', '偷吃了老鼠藥', '在吃藥中又偷吃了巧克力', '吃了我醫生開的藥']) {
+    assert.equal(detectEmergency(text), 'ingestion', text);
+  }
+});
