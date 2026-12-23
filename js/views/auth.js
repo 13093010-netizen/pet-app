@@ -5,22 +5,28 @@ import { ICONS } from '../icons.js';
 import { errText } from '../errors.js';
 import { esc, store } from '../util.js';
 import { REMEMBER_KEY } from '../logic/auth-storage.js';
+import { wordmark } from './splash.js';
 
 const SOON = '即將開放';
 
-// 碗、骨頭、腳印、圓
+// 貓狗照片（從設計稿裁出）、碗、骨頭、腳印（登入頁.png）
 const DECO = `<svg class="gate__deco" aria-hidden="true" viewBox="0 0 402 874" preserveAspectRatio="xMidYMin slice">
-  <g style="fill:var(--pink-100);stroke:var(--pink-100)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M266 120L297 88H365L373 149Z"/>
-    <path d="M292 88H296M366 109H367" />
+  <clipPath id="gate-cat"><circle cx="322" cy="219" r="128"/></clipPath>
+  <clipPath id="gate-dog"><circle cx="84" cy="499" r="165"/></clipPath>
+  <image href="img/landing-cat.jpg" x="192" y="89" width="260" height="260" clip-path="url(#gate-cat)"/>
+  <image href="img/landing-dog.jpg" x="-83" y="332" width="334" height="334" clip-path="url(#gate-dog)"/>
+  <g transform="translate(-155 57) scale(.73)">
+    <g style="fill:var(--pink-100);stroke:var(--pink-100)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M266 120L297 88H365L373 149Z"/>
+      <path d="M292 88H296M366 109H367" />
+    </g>
+    <g style="fill:var(--pink-100)"><circle cx="308" cy="81" r="11"/><circle cx="324" cy="76" r="13"/><circle cx="342" cy="81" r="11"/><circle cx="354" cy="93" r="15"/></g>
   </g>
-  <g style="fill:var(--pink-100)">
-    <circle cx="308" cy="81" r="11"/><circle cx="324" cy="76" r="13"/><circle cx="342" cy="81" r="11"/><circle cx="354" cy="93" r="15"/>
-    <circle cx="44" cy="406" r="11"/><circle cx="54" cy="420" r="12"/><circle cx="85" cy="377" r="12"/><circle cx="96" cy="391" r="11"/>
-    <circle cx="29" cy="861" r="30"/>
+  <g transform="translate(270 95)">
+    <g style="fill:var(--pink-100)"><circle cx="44" cy="406" r="11"/><circle cx="54" cy="420" r="12"/><circle cx="85" cy="377" r="12"/><circle cx="96" cy="391" r="11"/></g>
+    <path d="M50 411L90 383" style="stroke:var(--pink-100)" stroke-width="20"/>
   </g>
-  <path d="M50 411L90 383" style="stroke:var(--pink-100)" stroke-width="20"/>
-  <g style="fill:var(--olive-300)">
+  <g style="fill:var(--olive-300)" transform="translate(-154 0) scale(.73)">
     <ellipse cx="247" cy="467" rx="14" ry="18" transform="rotate(-20 247 467)"/>
     <ellipse cx="262" cy="423" rx="17" ry="22" transform="rotate(-15 262 423)"/>
     <ellipse cx="298" cy="408" rx="17" ry="22" transform="rotate(-8 298 408)"/>
@@ -47,7 +53,7 @@ function form(mode) {
   return `<div class="auth auth--${mode}">
     <header class="auth__head">
       <a class="auth__back" href="#/auth" aria-label="返回">${ICONS.enter}</a>
-      ${isLogin ? '<span class="auth__square" aria-hidden="true"></span>' : ''}
+      ${isLogin ? `<span class="auth__logo" aria-hidden="true">${wordmark()}</span>` : ''}
       <h1>${isLogin ? '登入' : '註冊'}</h1>
     </header>
     <div class="auth__card">

@@ -10,9 +10,15 @@ export const star = (color, x, y, s = 1) => fill(color, `<path transform="transl
 export const bow = (x, y, s = 1) => fill('level-red', `<path opacity=".65" transform="translate(${x} ${y}) rotate(-20) scale(${s})" d="M0 0L-9-6V6ZM0 0L9-6V6Z"/>`);
 export const PERSON = fill('pink-400', '<circle cx="26" cy="20" r="9"/><path d="M20 24h12l4 20H16z"/>');
 
+const DOG = '<path d="M13 44Q11 36 17 32L20 24Q22 18 28 17L29 10Q31 6 36 7L41 10Q44 12 42 15L37 17L36 23Q39 31 37 44Z"/><path d="M15 40Q8 39 9 31" fill="none" style="stroke:var(--butter)" stroke-width="3.5" stroke-linecap="round"/>';
+const CAT = '<path d="M15 44Q13 34 19 28L21 20L18 9L24 14H29L34 9L33 19Q35 24 33 30Q39 36 37 44Z"/><path d="M36 42Q45 40 42 29" fill="none" style="stroke:var(--mustard)" stroke-width="3.5" stroke-linecap="round"/>';
+
+// 商店.png 的四個貼紙：藍色小魚、米色骨頭、黃色小狗、芥末黃小貓
 const STICKERS = {
-  'sticker-fish': () => fishShape('cyan'),
-  'sticker-bone': () => boneShape('grey-300'),
+  'sticker-fish': () => fishShape('sky', 'rotate(-25 26 26)'),
+  'sticker-bone': () => boneShape('bone'),
+  'sticker-dog': () => fill('butter', DOG),
+  'sticker-cat': () => fill('mustard', CAT),
   'sticker-spark': () => spark(26, 26, 15),
   'sticker-bone-spark': () => boneShape('grey-300') + spark(41, 11, 10),
 };

@@ -30,7 +30,7 @@ export function disclaimer() {
 }
 
 export function pointsBadge(points = S.points) {
-  return `<span class="points" aria-label="目前點數 ${esc(points)}">${ICONS.star}<b>${esc(points)}</b></span>`;
+  return `<span class="points" aria-label="目前點數 ${esc(points)}">${ICONS.heart}<b>${esc(points)}</b></span>`;
 }
 
 // 寵物頭像：有照片用照片（疊在橘貓上面，載不到時看得到貓），沒有就是橘貓

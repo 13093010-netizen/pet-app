@@ -18,8 +18,11 @@ const LOGO = `<svg class="splash__logo" aria-hidden="true" viewBox="95 300 212 1
   <path d="M130 398l11 3M147 407l3 17M153 406l8 14M156 404l11 7" fill="none" style="stroke:var(--pink-100)" stroke-width="2.5" stroke-linecap="round"/>
 </svg>`;
 
+// FurEver 字樣，F、E 是粉紅色。登入頁也用
+export const wordmark = () => [...'FurEver'].map((c) => `<span class="${/[FE]/.test(c) ? 'splash__cap' : ''}" aria-hidden="true">${c}</span>`).join('');
+
 export async function view() {
-  const word = [...'FurEver'].map((c) => `<span class="${/[FE]/.test(c) ? 'splash__cap' : ''}" aria-hidden="true">${c}</span>`).join('');
+  const word = wordmark();
   return shell(`<div class="splash">
     ${LOGO}
     <h1 class="splash__word" aria-label="FurEver">${word}</h1>

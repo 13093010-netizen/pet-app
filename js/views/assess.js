@@ -67,15 +67,18 @@ function quiz(step, data) {
   </div>`;
 }
 
-// 粉紅底的圓，橄欖色水面高度 = 百分比
+// 綠色波浪頂條裡的小房子（評估建議.png）：粉紅從底往上填到百分比
+const HOUSE = 'M75 0L150 68H128V140H22V68H0Z';
 function ring(percent) {
-  const y = 142 * (1 - percent / 100);
-  const wave = percent > 0 && percent < 100
-    ? `M0 ${y}C14 ${y - 14} 30 ${y - 12} 44 ${y}S66 ${y + 8} 84 ${y}S108 ${y - 6} 118 ${y + 2}S134 ${y - 6} 142 ${y - 2}V142H0Z`
-    : `M0 ${y}H142V142H0Z`;
-  return `<div class="result__ring${percent < 55 ? ' result__ring--low' : ''}" aria-hidden="true">
-    <svg viewBox="0 0 142 142"><rect width="142" height="142" style="fill:var(--pink-100)"/><path d="${wave}" style="fill:var(--olive-300)"/></svg>
-    <b>${percent}%</b>
+  const y = 140 * (1 - percent / 100);
+  return `<div class="result__sky" aria-hidden="true">
+    <div class="result__ring${percent < 30 ? ' result__ring--low' : ''}">
+      <svg viewBox="0 0 150 140"><clipPath id="house"><path d="${HOUSE}"/></clipPath>
+        <g clip-path="url(#house)"><rect width="150" height="140" style="fill:var(--pink-100)"/><rect y="${y.toFixed(1)}" width="150" height="${(140 - y).toFixed(1)}" style="fill:var(--pink-400)"/></g>
+      </svg>
+      <b>${percent}%</b>
+    </div>
+    <svg class="result__waves" viewBox="0 0 402 40" preserveAspectRatio="none"><path d="M0 0H402V22Q380 6 350 18Q320 40 280 30Q250 20 230 6Q200 40 160 34Q130 30 115 8Q90 40 50 36Q20 34 0 14Z" style="fill:var(--olive-300)"/></svg>
   </div>`;
 }
 

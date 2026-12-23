@@ -10,7 +10,7 @@
   --olive-300: #B6BB79;  /* 任務區塊、常見問題、裝飾 */
   --olive-600: #929336;  /* 進度條 */
   --orange: #FBAF58;     /* 貓咪頭像 */
-  --cyan: #89D4E4;       /* 回顧的紀錄按鈕 */
+  --cyan: #89D4E4;       /* 商店魚造型、主題插圖 */
   --ink: #1F1F1F;        /* 文字 */
   --white: #FFFFFF;      /* 選項、輸入框 */
 
@@ -29,14 +29,24 @@
   --lilac: #E0BBFA;
   --violet: #9B51E0;
   --star-yellow: #FFE57A;
+  --sky: #9BC6E9;        /* 小魚貼紙 */
+  --bone: #F5E3C5;       /* 骨頭貼紙 */
+  --butter: #F6DF7F;     /* 小狗貼紙 */
+  --mustard: #F4C844;    /* 小貓貼紙 */
   --theme-lilac-card: var(--lilac);    /* 薰衣草主題的任務卡 */
   --theme-lilac-ribbon: var(--violet);
 
   /* 回顧畫面 */
   --chart-red: #E30B1D;       /* 體重曲線、吃藥按鈕 */
   --progress-green: #1E7A55;  /* 療程進度 */
-  --panel-grey: #F4F2F2;      /* 體重卡、數字小卡 */
+  --panel-grey: #F4F2F2;      /* 數字小卡 */
+  --pink-50: #FFE9E6;         /* 體重卡底色 */
   --blush: #FDF0F0;           /* AI 觀察那一行 */
+
+  /* 語音求助（求助・語音結果.png） */
+  --olive-50: #EDF0D6;        /* 照護建議卡 */
+  --paper: #FFFCF6;           /* 你剛才說 */
+  --cocoa: #30231F;           /* 語音頁的字 */
 
   /* 求助的燈號。綠、紅配白字，黃配深色字 */
   --level-green: #2E7D4F;

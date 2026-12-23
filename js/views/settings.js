@@ -1,5 +1,5 @@
 // 個人設定（個人設定.png）：等級、檔案與紀錄、緊急照顧人、資料與隱私、帳號按鈕
-import { shell, petAvatar, pointsBadge, toast, toastAfterNav, go } from '../ui.js';
+import { shell, petAvatar, toast, toastAfterNav, go } from '../ui.js';
 import { setMoodConsent } from '../logic/assess.js';
 import { loadEquipped } from '../logic/cosmetics.js';
 import { stickerHtml } from '../cosmetic-art.js';
@@ -16,7 +16,6 @@ export function settingsHtml({ pet = null, points = 0, earned = 0, consent = nul
   const name = pet ? esc(pet.name) : '毛孩';
   return shell(`<div class="settings">
     <h1 class="sr-only">個人設定</h1>
-    <div class="settings__points">${pointsBadge(points)}</div>
     <header class="settings__head">
       ${petAvatar(pet, 54, cosmetics.frame)}
       <p>新手飼主　Lv.${level}${stickerHtml(cosmetics.sticker)}${pet ? `<br>照顧${name}第 ${journeyDay(pet.adopted_on, today).day} 天` : ''}</p>

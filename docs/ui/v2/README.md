@@ -56,3 +56,25 @@ Bottom nav order (icons): 主頁 · 商店 · 求助 (centre, ! in circle) · �
   - 求助: red emergency pill above 常見問題 「緊急狀況」 (抽搐/呼吸困難/誤食/貓咪不尿尿/持續嘔吐) and a text link 「我有點撐不下去了」 under 之前的建議
   - Result card (green/yellow/red), AI chat, reminder settings, consent + survey, graduation
   - Article 35 disclaimer block on every advice screen (small grey text box at the bottom of content, above nav)
+
+## UI update 2026-12-23 (friend's new export)
+Frames in this folder were replaced with the new export; new frames: 求助・聆聽中, 求助・語音結果, 評估測驗N-M (selected states). The Royal Canin poster in 商店.png is covered in this copy (no brands in the repo or app).
+
+What changed in the app to match:
+- 主業: points are a pink ribbon with a heart, flush to the right edge; 今天的任務 header strip is pink.
+- 回顧: weight card pale pink (--pink-50); numbers/療程/觀察 sit in a calendar card (olive top, two dots); 飲水/飲食/小便紀錄 are pink-100 (was cyan); 相簿 is a book with a dark-olive spine; the first-day card shows the photo full-bleed with the text on top.
+- 登入頁: cat and dog photo circles (cropped from the frame into img/), bowl/paw/bone moved.
+- 登入頁-登入: cream background, FurEver wordmark, centred 登入. 註冊: centred 註冊, new back-button spot.
+- 評估建議: olive scalloped header with a house that fills pink to the percentage.
+- 開始畫面: back button instead of the 建立終養計畫 chip; 開始 sits under the date.
+- 商店: 商店 title on the white sheet; 大頭貼 is a cream card with an olive corner tab and 查看更多; 大頭框/主題 have small centred labels; sticker set is now fish/bone/dog/cat.
+- 求助: 行為 tile has a ? bubble; new listening panel and 語音結果 page.
+- 個人設定 / 回顧 / 求助: no points badge.
+
+Deviations (kept on purpose):
+- 商店 still shows the points ribbon (top right) so you can see your balance before redeeming; the frame dropped it.
+- 商店 banner stays our own 捐飼料 card (no brand).
+- 回顧 stat card keeps the larger text the user asked for on 2026-12-23 instead of the frame's small text.
+- 語音結果 shows the light (綠燈/黃燈) above the advice and adds 「看完整建議卡」 and the disclaimer; red results skip this page and open the red card directly.
+- 求助 keeps the 緊急狀況 pill, 用打字的 link and 我有點撐不下去了 link (earlier user decisions).
+- The status bar (9:41) in the frames is the phone's own; not drawn.

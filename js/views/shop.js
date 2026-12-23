@@ -18,8 +18,8 @@ const SHELVES = [
   { title: '大頭貼', items: [
     { id: 'sticker-fish', name: '小魚貼紙', cost: 50 },
     { id: 'sticker-bone', name: '骨頭貼紙', cost: 50 },
-    { id: 'sticker-spark', name: '星光貼紙', cost: 50 },
-    { id: 'sticker-bone-spark', name: '閃亮骨頭貼紙', cost: 80 },
+    { id: 'sticker-dog', name: '小狗貼紙', cost: 50 },
+    { id: 'sticker-cat', name: '小貓貼紙', cost: 80 },
   ].map((i) => ({ ...i, art: stickerArt(i.id) })) },
   { title: '大頭框', items: [
     { id: 'frame-fish', name: '小魚大頭框', cost: 100 },
@@ -50,15 +50,22 @@ function goods(item, art, owned, equipped, cls) {
 }
 
 const shelf = (title, body) => `<section class="shelf" data-name="${title}">
-  <h2 class="shelf__tab">${title}</h2>
+  <h3 class="shelf__tab">${title}</h3>
   <div class="shelf__body">${body}${ARROW}</div>
+</section>`;
+
+// 第一排（大頭貼）是米色大卡：右上角綠色標籤、下面「查看更多」
+const featured = (title, body) => `<section class="shelf shelf--featured" data-name="${title}">
+  <h3 class="shelf__tab">${title}</h3>
+  <div class="shelf__body">${body}</div>
+  <button type="button" class="shelf__more shelf__more--wide">查看更多 <span aria-hidden="true">→</span></button>
 </section>`;
 
 const ICON_BOWL = svg('<path d="M4 12h16a8 8 0 0 1-16 0zM9 8q-2-2 0-4M15 8q-2-2 0-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', '0 0 24 24');
 const ICON_CAP = svg('<path d="M2 9l10-5 10 5-10 5zM6 12v5q6 4 12 0v-5M22 9v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', '0 0 24 24');
 
-const perk = (id, icon, title, sub, cost) => `<button type="button" class="perk" id="${id}" data-name="${title}">
-  <span class="perk__icon">${icon}</span><span class="perk__text"><b>${title}</b><small>${sub}</small></span><span class="perk__cost">${cost} 點</span>
+const perk = (id, icon, title, sub, cost) => `<button type="button" class="perk" id="${id}" data-name="${title}" aria-label="${title}，${sub}，${cost} 點">
+  <span class="perk__icon">${icon}</span><span class="perk__text"><b>${title}</b><small>${sub}</small></span>
 </button>`;
 
 export function shopHtml({ points = 0, total = 0, owned = [], equipped = {} }) {
@@ -69,7 +76,7 @@ export function shopHtml({ points = 0, total = 0, owned = [], equipped = {} }) {
     <div class="shop__points">${pointsBadge(points)}</div>
     <label class="shop__search">${svg('<circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M17 17l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>', '0 0 24 24')}
       <span class="sr-only">搜尋商店</span><input type="search" id="search" autocomplete="off"></label>
-    <h2 class="shop__label">本期活動海報</h2>
+    <h2 class="sr-only">本期活動海報</h2>
     <section class="banner">
       <h3>一起捐飼料給收容所（示意）</h3>
       <div class="banner__bar" role="progressbar" aria-label="捐給收容所（示意）" aria-valuemin="0" aria-valuemax="${GOAL}" aria-valuenow="${esc(Math.min(total, GOAL))}"><span style="width:${percent}%"></span></div>
@@ -82,7 +89,8 @@ export function shopHtml({ points = 0, total = 0, owned = [], equipped = {} }) {
       ${perk('certificate', ICON_CAP, '新手畢業證書', have ? '已領取' : '完成 30 天後可領取', CERTIFICATE)}
     </div>
     <div class="shop__shelves">
-      ${SHELVES.map((s) => shelf(s.title, s.items.map((i) => goods(i, i.art, owned, equipped, 'goods')).join(''))).join('')}
+      <h2 class="shop__title">商店</h2>
+      ${SHELVES.map((s, n) => (n ? shelf : featured)(s.title, s.items.map((i) => goods(i, i.art, owned, equipped, 'goods')).join(''))).join('')}
       ${shelf('主題', goods(THEME, themeArt, owned, equipped, 'theme'))}
       <p class="hint" id="nothing" hidden>找不到符合的項目。</p>
     </div>

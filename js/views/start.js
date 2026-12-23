@@ -34,7 +34,7 @@ export async function view() {
        <p class="start__note">先花幾分鐘，看看自己準備好了沒。</p>
        <a class="btn btn--primary start__go" href="#/assess/1">做準備度評估</a>`;
   return shell(`<div class="start">
-    <a class="start__chip" href="#/pet/new">${ICONS.backCircle}<span>建立終養計畫</span></a>
+    <a class="start__back" href="${pet ? '#/home' : '#/pet/new'}" aria-label="返回">${ICONS.enter}</a>
     <div class="start__frame">
       <div class="start__photo">${pet?.photo_url ? `<img src="${esc(pet.photo_url)}" alt="${esc(pet.name)}的照片">` : CAT}</div>
       ${pet ? `<label class="start__change">換照片<input class="sr-only" id="photo" type="file" accept="image/*"></label>` : ''}

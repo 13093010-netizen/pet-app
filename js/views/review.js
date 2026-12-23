@@ -1,6 +1,6 @@
 // advice-screen
 // 回顧（回顧.png）：體重曲線、今天的數字、療程、觀察提醒、三種紀錄、相簿
-import { shell, topbar, disclaimer, pointsBadge, petAvatar, toast, toastAfterNav, go } from '../ui.js';
+import { shell, topbar, disclaimer, petAvatar, toast, toastAfterNav, go } from '../ui.js';
 import { S } from '../state.js';
 import { observations, steadyFields, weightSeries, valueText } from '../logic/observe.js';
 import { addPhoto, firstPhoto, isStorageMissing } from '../logic/album.js';
@@ -101,7 +101,6 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
   const water = valueText(logs.find((l) => l.log_date === today), 'water');
   return shell(`<div class="review">
     <h1 class="sr-only">回顧</h1>
-    <div class="review__points">${pointsBadge(points)}</div>
     <header class="review__head">
       ${petAvatar(pet, 54, cosmetics.frame)}
       <p>${esc(pet.name)}${stickerHtml(cosmetics.sticker)}和相遇的<br><b>${journey.label}</b></p>
@@ -109,7 +108,7 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
     ${failed ? '<p class="hint" role="alert">紀錄暫時讀不到，請稍後再打開一次。</p>' : ''}
     ${chart(series, pet, today)}
     <div class="review__grid">
-      <div class="review__main">
+      <div class="review__main cal">
         <div class="review__stats">
           <a class="stat" href="#/trend/weight"><b>${kg ? `${kg} kg` : '— kg'}</b><span>體重・${kg ? trend(series) : '還沒記'}</span></a>
           <a class="stat" href="#/trend/water"><b>${water ?? '—'}</b><span>今天喝水</span></a>
@@ -123,8 +122,8 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
     </div>
     ${disclaimer()}
     <div class="review__photos">
-      <a class="album-tile" href="#/review/album">相簿</a>
-      ${filePick('first', `<span class="first__card"><span class="first__text">第一天帶<br>${esc(pet.name)}回家<br>的樣子</span>${photo ? `<img src="${esc(photo)}" alt="第一天帶${esc(pet.name)}回家的照片">` : ''}</span>`, 'first')}
+      <a class="album-tile" href="#/review/album"><span>相簿</span></a>
+      ${filePick('first', `<span class="first__card${photo ? ' first__card--photo' : ''}"><span class="first__text">第一天帶<br>${esc(pet.name)}回家<br>的樣子</span>${photo ? `<img src="${esc(photo)}" alt="第一天帶${esc(pet.name)}回家的照片">` : ''}</span>`, 'first')}
     </div>
     <a class="card__link" href="#/records">${esc(pet.name)}的檔案與紀錄</a>
   </div>`, 'review');
