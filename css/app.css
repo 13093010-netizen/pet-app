@@ -4,7 +4,22 @@
 
 /* ---------- 啟動畫面 ---------- */
 .splash { display: flex; flex-direction: column; align-items: center; padding-top: 300px; }
-.splash__logo { width: 212px; height: 175px; }
+.splash__logo { width: 212px; height: 175px; transform-origin: 50% 100%; animation: splash-hop 0.9s ease-in-out infinite; }
+/* 載入中：Logo 一直上下跳，FurEver 字母跟著輪流跳一下 */
+@keyframes splash-hop {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
+  45% { transform: translateY(-26px) scale(0.97, 1.04); }
+  60% { transform: translateY(-26px) scale(1, 1); }
+}
+.splash__word span { display: inline-block; animation: splash-letter 1.8s ease-in-out infinite; }
+.splash__word span:nth-child(2) { animation-delay: 0.1s; }
+.splash__word span:nth-child(3) { animation-delay: 0.2s; }
+.splash__word span:nth-child(4) { animation-delay: 0.3s; }
+.splash__word span:nth-child(5) { animation-delay: 0.4s; }
+.splash__word span:nth-child(6) { animation-delay: 0.5s; }
+.splash__word span:nth-child(7) { animation-delay: 0.6s; }
+@keyframes splash-letter { 0%, 30%, 100% { transform: translateY(0); } 15% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .splash__logo, .splash__word span { animation: none; } }
 .splash__word { margin-top: 56px; font-size: 80px; font-weight: 900; line-height: 1; letter-spacing: -1px; color: var(--olive-300); }
 .splash__cap { color: var(--pink-100); }
 .splash__sub { margin-top: var(--space-3); font-size: var(--fs-lg); font-weight: 500; letter-spacing: 4px; }
