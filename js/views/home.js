@@ -63,7 +63,7 @@ export function homeHtml({ pet, journey, points, done = [], reminders = [], surv
     <p class="home__week">${graduated ? '陪伴期畢業了' : weekLabel(day)}</p>
     ${dial(journey, pet.name)}
     <div class="home__quick">
-      <a href="#/record/urine">小便</a><a href="#/record/food">食量</a><a href="#/record/water">飲水</a>
+      <a href="#/record/urine">小便</a><a href="#/record/food">食量</a><a href="#/record/water">飲水</a><a href="#/record/weight">體重</a>
     </div>
     <section class="home__panel">
       ${tasks.length ? `<h2>今天的任務</h2>

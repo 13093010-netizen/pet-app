@@ -195,7 +195,7 @@ test('主頁：標題、點數、轉盤、三個快捷鍵、任務與提醒；�
   const pet = { id: 'p1', name: '<小橘>', species: 'cat' };
   const data = { pet, journey: { day: 6, graduated: false, label: 'DAY 6/30' }, points: 30, done: [0], reminders: [{ title: '餵早餐', remind_time: '08:00:00' }] };
   const html = home.homeHtml(data);
-  for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '第 1 週・適應新家', 'href="#/record/urine"', 'href="#/record/food"', 'href="#/record/water"',
+  for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '第 1 週・適應新家', 'href="#/record/urine"', 'href="#/record/food"', 'href="#/record/water"', 'href="#/record/weight"',
     '>小便<', '>食量<', '>飲水<', '今天的任務', '量體重並記錄', '查好附近的動物醫院', '+10', '今天的提醒', '餵早餐', '08:00']) assert.ok(html.includes(t), t);
   assert.ok(!html.includes('+20'));
   assert.equal([...html.matchAll(/data-task="\d"/g)].length, 3);
@@ -227,8 +227,8 @@ test('回顧：照設計稿的內容、療程只在有用藥提醒時出現、�
   const med = { id: 'r1', kind: 'med', title: '皮膚炎療程 7 天', enabled: true, freq: 'daily', next_date: today, created_at: '2026-12-21T12:00:00Z' };
   const html = review.reviewHtml({ pet, points: 30, logs, reminders: [med], today });
   for (const t of ['&lt;小橘&gt;和相遇的', 'DAY 6/30', '近 8 天', '<polyline', '>4.15<', '>3.9<', '>D1<', '4.15 kg', '體重・穩定增加',
-    '40 ml', '今天喝水', '第 3 / 7 天', '今天吃藥了', '觀察提醒：&lt;小橘&gt;這兩天喝水比平常少', 'href="#/review/water"',
-    'href="#/review/food"', 'href="#/review/urine"', '>相簿<', '第一天帶', 'href="#/records"', DISCLAIMER]) assert.ok(html.includes(t), t);
+    '40 ml', '今天喝水', '第 3 / 7 天', '今天吃藥了', '觀察提醒：&lt;小橘&gt;這兩天喝水比平常少', 'href="#/trend/water"',
+    'href="#/trend/food"', 'href="#/trend/urine"', 'href="#/trend/weight"', '>相簿<', '第一天帶', 'href="#/records"', DISCLAIMER]) assert.ok(html.includes(t), t);
   const empty = review.reviewHtml({ pet, today });
   assert.doesNotMatch(empty, /course|<polyline/);
   assert.match(empty, /還沒有體重紀錄/);

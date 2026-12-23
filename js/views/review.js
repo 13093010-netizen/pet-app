@@ -2,7 +2,7 @@
 // 回顧（回顧.png）：體重曲線、今天的數字、療程、觀察提醒、三種紀錄、相簿
 import { shell, topbar, disclaimer, pointsBadge, petAvatar, toast, toastAfterNav, go } from '../ui.js';
 import { S } from '../state.js';
-import { FIELDS, observations, steadyFields, weightSeries, valueText } from '../logic/observe.js';
+import { observations, steadyFields, weightSeries, valueText } from '../logic/observe.js';
 import { addPhoto, firstPhoto, isStorageMissing } from '../logic/album.js';
 import { journeyDay } from '../logic/journey.js';
 import { loadEquipped } from '../logic/cosmetics.js';
@@ -22,7 +22,7 @@ function chart(series, pet, today) {
   const start = pet.adopted_on > eightAgo && pet.adopted_on <= today ? pet.adopted_on : eightAgo;
   const points = series.filter((p) => p.date >= start && p.date <= today);
   const head = '<h2>體重</h2><span class="weight__range">近 8 天</span>';
-  if (!points.length) return `<a class="weight" href="#/record/weight">${head}<p class="weight__empty">還沒有體重紀錄<br>點這裡記第一筆</p></a>`;
+  if (!points.length) return `<a class="weight" href="#/trend/weight">${head}<p class="weight__empty">還沒有體重紀錄，<br>到首頁記錄</p></a>`;
 
   const low = Math.min(...points.map((p) => p.kg));
   const high = Math.max(...points.map((p) => p.kg));
@@ -33,7 +33,7 @@ function chart(series, pet, today) {
   ]);
   const label = (cls, [x, y], text) => `<span class="${cls}" style="left:${pct(x, W)};top:${pct(y, H)}">${text}</span>`;
   const last = points.at(-1);
-  return `<a class="weight" href="#/record/weight" aria-label="體重曲線，最新 ${last.kg} 公斤，點這裡記體重">${head}
+  return `<a class="weight" href="#/trend/weight" aria-label="體重曲線，最新 ${last.kg} 公斤，點這裡看趨勢">${head}
     <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
       <line x1="29" y1="147" x2="308" y2="147"/>
       <polyline points="${xy.map((p) => p.map((n) => Math.round(n * 10) / 10).join(',')).join(' ')}"/>
@@ -111,14 +111,14 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
     <div class="review__grid">
       <div class="review__main">
         <div class="review__stats">
-          <a class="stat" href="#/record/weight"><b>${kg ? `${kg} kg` : '— kg'}</b><span>體重・${kg ? trend(series) : '還沒記'}</span></a>
-          <a class="stat" href="#/record/water"><b>${water ?? '—'}</b><span>今天喝水</span></a>
+          <a class="stat" href="#/trend/weight"><b>${kg ? `${kg} kg` : '— kg'}</b><span>體重・${kg ? trend(series) : '還沒記'}</span></a>
+          <a class="stat" href="#/trend/water"><b>${water ?? '—'}</b><span>今天喝水</span></a>
         </div>
         ${reminders.filter((r) => isMed(r, today)).map((r) => treatment(r, today)).join('')}
         ${observationLines(logs, pet, today)}
       </div>
       <nav class="review__logs" aria-label="過去的紀錄">
-        <a href="#/review/water">飲水紀錄</a><a href="#/review/food">飲食紀錄</a><a href="#/review/urine">小便紀錄</a>
+        <a href="#/trend/water">飲水紀錄</a><a href="#/trend/food">飲食紀錄</a><a href="#/trend/urine">小便紀錄</a>
       </nav>
     </div>
     ${disclaimer()}
@@ -128,16 +128,6 @@ export function reviewHtml({ pet, points = 0, logs = [], reminders = [], photo =
     </div>
     <a class="card__link" href="#/records">${esc(pet.name)}的檔案與紀錄</a>
   </div>`, 'review');
-}
-
-export function fieldHtml(key, logs) {
-  const { label } = FIELDS[key];
-  const rows = logs.map((l) => [l.log_date, valueText(l, key)]).filter(([, v]) => v !== null);
-  return shell(`${topbar(`${label}紀錄`, '#/review')}
-    <a class="btn btn--primary" href="#/record/${key}">記今天的${label}</a>
-    ${rows.length
-    ? `<ul class="rows">${rows.map(([date, v]) => `<li><time>${fmtDate(date)}</time><b>${esc(v)}</b></li>`).join('')}</ul>`
-    : `<p class="hint">還沒有${label}紀錄。</p>`}`, 'review');
 }
 
 export function albumHtml(pet, photos, note = '') {
@@ -174,7 +164,6 @@ export async function view(arg) {
     const photos = await soft(() => db.listAlbum(pet.id), [], (err) => { note = isStorageMissing(err) ? '照片功能準備中' : '照片暫時讀不到'; });
     return albumHtml(pet, photos, note);
   }
-  if (FIELDS[arg]?.level) return fieldHtml(arg, await db.listLogs(pet.id));
 
   let failed = false;
   const [points, logs, reminders, photos] = await Promise.all([

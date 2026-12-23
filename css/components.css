@@ -4,7 +4,10 @@
    ========================================================= */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; } /* 連點不要放大整頁，雙指縮放照常 */
+/* iPhone 的日期、時間欄位有自己的寬度，會比其他欄位寬、超出畫面 */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; }
+input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--outside); }
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
